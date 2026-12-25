@@ -1,0 +1,53 @@
+@startuml
+!include common/style.puml
+title HUST Study Assistant v3.0 — Deployment View (Zero-Backend Chromium Manifest V3)
+
+node "HUST Academic Portal Host\n(External — Read-Only)" {
+  artifact "https://qldt.hust.edu.vn\n/students/learn/personal-transcript*" as QldtHost
+}
+
+node "Student Workstation (Windows / macOS / Linux)" {
+  node "Chromium Browser (Chrome / Edge — Manifest V3)" {
+    node "Host Page Context (React + Ant Design SPA)" {
+      artifact "Transcript DOM Table\n(tbody.ant-table-tbody)" as DomTable
+    }
+
+    node "Extension Isolated World Sandbox\n(permissions: [], CSP-Safe)" {
+      artifact "manifest.json (v3.0.0)\n+ style.css" as Manifest
+      artifact "4-Layer src/*.js\n(domain / infra / app / ui)" as SrcJs
+      artifact "Bundled libs/*.js\n(jsPDF, AutoTable, SheetJS,\nNotoSansVN Base64)" as LibsJs
+      artifact "data/hust_courses_final.csv\n(8,174 Courses — Web Accessible)" as CsvAsset
+      component "Browser APIs\n(Canvas 2D, Blob, FileReader)" as WebApis
+    }
+
+    node "Origin Browser Storage\n(qldt.hust.edu.vn)" {
+      database "sessionStorage\n(hustGpaState_v1)" as SessDB
+      database "localStorage\n(hustGpaDarkMode)" as LocalDB
+    }
+  }
+
+  node "Local File System (Zero Cloud Transmission)" {
+    file "bang-diem-gpa-cpa.pdf\n(A4 Vietnamese + 2x PNG Charts)" as PdfFile
+    file "bang-diem-gpa-cpa.xlsx\n(3 Numeric Sheets)" as XlsxFile
+    file "<HoTen>_<MSSV>.json\n(Portable v2 Config Backup)" as JsonFile
+  }
+}
+
+QldtHost --> DomTable : <<HTTPS (Original Page Load)>>
+SrcJs --> DomTable : <<Read-Only DOM Scrape\n& Modal Overlay Inject>>
+SrcJs --> CsvAsset : <<chrome.runtime.getURL + fetch>>
+SrcJs --> LibsJs : <<Offline Bundled Execution>>
+SrcJs --> WebApis
+SrcJs <--> SessDB : <<Auto-Save Session State>>
+SrcJs <--> LocalDB : <<Persist Theme>>
+
+WebApis --> PdfFile : <<Local Download>>
+WebApis --> XlsxFile : <<Local Download>>
+WebApis <--> JsonFile : <<Export / Import>>
+
+note bottom of QldtHost
+  **Zero-Backend Privacy Guarantee (ADR-001):**
+  No external API calls, no analytics, no telemetry.
+  100% offline capable after initial QLĐT page load.
+end note
+@enduml

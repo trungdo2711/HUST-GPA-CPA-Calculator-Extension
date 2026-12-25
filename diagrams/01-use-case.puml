@@ -1,0 +1,58 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 10
+skinparam ranksep 40
+skinparam padding 10
+
+actor Student
+
+package "1. Acquisition & Configuration" {
+  usecase "UC001: Scrape Transcript,\nAuto-Fill CSV Weights & Open Modal" as UC001
+  usecase "UC002: Configure Weights,\nWhat-If Scores & Scope Exclusions" as UC002
+  usecase "UC003: Export & Import\nVersioned JSON Backup" as UC003
+}
+
+package "2. Analytics & Reporting" {
+  usecase "UC004: Compute GPA/CPA,\nAcademic Warnings & SVG Charts" as UC004
+  usecase "UC005: Export Vietnamese\nA4 PDF Report" as UC005
+  usecase "UC006: Export 3-Sheet\nExcel Workbook (.xlsx)" as UC006
+  usecase "UC010: Plan Target CPA &\nRank Optimal Retakes" as UC010
+}
+
+package "3. Student Utilities" {
+  usecase "UC007: Search 8,174 HUST\nCourse Weights (Accent-Free)" as UC007
+  usecase "UC008: Calculate MI\nComponent Course Grade" as UC008
+  usecase "UC009: Toggle Light / Dark\nTheme & Sync Charts" as UC009
+}
+
+actor "QldtPortal\n(qldt.hust.edu.vn)" as QLDT
+actor "BrowserRuntime\n(Storage / CSV / Local FS)" as BRW
+
+Student --> UC001
+Student --> UC002
+Student --> UC003
+Student --> UC004
+Student --> UC005
+Student --> UC006
+Student --> UC007
+Student --> UC008
+Student --> UC009
+Student --> UC010
+
+UC004 ..> UC001 : <<include>>
+UC002 ..> UC001 : <<extend>>
+UC003 ..> UC002 : <<extend>>
+UC005 ..> UC004 : <<extend>>
+UC006 ..> UC004 : <<extend>>
+UC010 ..> UC004 : <<extend>>
+
+UC001 --> QLDT
+UC004 --> QLDT
+QLDT -[hidden]down- BRW
+UC003 --> BRW
+UC005 --> BRW
+UC006 --> BRW
+UC007 --> BRW
+UC009 --> BRW
+@enduml

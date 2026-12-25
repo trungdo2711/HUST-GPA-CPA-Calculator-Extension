@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "HUST GPA/CPA Calculator",
-  "version": "2.0.0",
-  "description": "Tự động đọc bảng điểm cá nhân trên QLĐT HUST và tính GPA/CPA.",
+  "name": "HUST Study Assistant",
+  "version": "3.0.0",
+  "description": "Zero-backend 4-layer MV3 extension for HUST QLĐT: automatic CSV weight lookup (8,174 courses), GPA/CPA & academic warning analytics, MI calculator, Target CPA planner, and offline PDF/Excel exports.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -16,7 +16,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "HUST GPA/CPA Calculator"
+    "default_title": "HUST Study Assistant (v3.0)"
   },
   "permissions": [],
   "host_permissions": [
@@ -38,14 +38,25 @@
         "libs/jspdf.umd.min.js",
         "libs/jspdf.plugin.autotable.min.js",
         "libs/notosans-vn-font.js",
-        "content-src/state.js",
-        "content-src/scoring.js",
-        "content-src/scraper.js",
-        "content-src/lookup.js",
-        "content-src/mi-calculator.js",
-        "content-src/ui.js",
-        "content-src/compute-and-render.js",
-        "content-src/export-and-init.js"
+        "src/domain/constants.js",
+        "src/domain/sanitizer.js",
+        "src/domain/scoring.js",
+        "src/domain/course-index.js",
+        "src/domain/mi-engine.js",
+        "src/domain/calculator.js",
+        "src/infrastructure/storage-adapter.js",
+        "src/infrastructure/qldt-scraper.js",
+        "src/infrastructure/catalog-loader.js",
+        "src/infrastructure/export-adapter.js",
+        "src/application/state-store.js",
+        "src/application/controllers.js",
+        "src/presentation/charts.js",
+        "src/presentation/calc-tab.js",
+        "src/presentation/lookup-tab.js",
+        "src/presentation/mi-tab.js",
+        "src/presentation/planner-tab.js",
+        "src/presentation/modal-shell.js",
+        "src/presentation/bootstrap.js"
       ],
       "css": [
         "style.css"

@@ -1,0 +1,31 @@
+@startuml
+!include common/style.puml
+title TO-BE Business Process — Automated HUST Study Assistant v3.0 (Zero-Backend MV3)
+
+|Student|
+start
+:Open qldt.hust.edu.vn\nPersonal Transcript page;
+|Extension (Presentation & Infra)|
+:MutationObserver detects Ant Design table\nand mounts floating FAB button;
+|Student|
+:Click "Calculate GPA/CPA" FAB;
+|Extension (Presentation & Infra)|
+:Scrape courses (read-only DOM) &\nlazy-load bundled 8,174-course CSV;
+|Pure Domain Core (I = 0.00)|
+:Filter 0-credit & MIL* courses;\nAuto-fill exact official QT-CK weights (100% CSV coverage);
+|Student|
+:Optionally simulate What-If scores,\nexclude courses/terms, or restore JSON backup;
+:Click "Calculate GPA / CPA";
+|Pure Domain Core (I = 0.00)|
+:Validate active inputs (step 0.5, [0..10]);
+:Compute IEEE-754 safe grades, deduplicated CPA,\nQĐ 3320 scale-10 & Academic Warning FSM (0.4 ms);
+|Extension (Presentation & Infra)|
+:Render interactive SVG GPA/CPA charts\n& enable offline PDF / 3-sheet Excel exports;
+|Student|
+if (Open Target CPA Planner UC010?) then (yes)
+  |Pure Domain Core (I = 0.00)|
+  :Compute required future GPA &\nrank optimal retake courses by Delta CPA;
+endif
+:Export offline Vietnamese PDF or Excel\n(Zero external network traffic);
+stop
+@enduml

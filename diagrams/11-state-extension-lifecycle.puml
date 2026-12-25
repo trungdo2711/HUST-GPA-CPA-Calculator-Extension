@@ -1,0 +1,22 @@
+@startuml
+!include common/style.puml
+title Extension & Modal Lifecycle — State Machine Diagram
+
+[*] --> Idle : navigateTo(qldt.hust.edu.vn/students/learn/personal-transcript*)
+
+Idle --> FabReady : tablePresentAtLoad / mountFloatingButton()
+Idle --> ObservingDOM : tableNotYetRendered / attachMutationObserver()
+ObservingDOM --> FabReady : antTableDetected / mountFloatingButton() & disconnectObserver()
+
+FabReady --> FabReady : clickFab [scrapeEmpty] / showNotFoundAlert()
+FabReady --> ModalOpen : clickFab [scrapeOk] / loadCsvCatalog() & render4TabModal()
+
+ModalOpen --> Computed : clickCalculate [validInputs] / renderResultsAndCharts() & enableExports()
+ModalOpen --> ModalOpen : editConfig OR switchTab OR toggleTheme / persistStorage()
+
+Computed --> Computed : exportPdfOrExcel OR toggleTheme OR planTargetCpa
+Computed --> ModalOpen : importBackupJson / clearStaleResults() & disableExports()
+
+ModalOpen --> FabReady : clickClose OR clickBackdrop / unsubscribeStore() & removeOverlay()
+Computed --> FabReady : clickClose OR clickBackdrop / unsubscribeStore() & removeOverlay()
+@enduml

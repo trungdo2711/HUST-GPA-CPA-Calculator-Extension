@@ -1,0 +1,21 @@
+@startuml
+!include common/style.puml
+left to right direction
+title UC004 — Compute GPA, CPA & Academic Warnings (Communication Diagram)
+
+actor Student as S
+rectangle ":CalcTabView" <<boundary>> as UI
+rectangle ":CalculationController" <<control>> as Ctrl
+rectangle ":StateStore" <<entity>> as Store
+rectangle ":CalculatorEngine" <<control>> as Calc
+rectangle ":ScoringEngine" <<control>> as Score
+rectangle ":ChartRenderer" <<boundary>> as Chart
+
+S -- UI : 1: clickCalculate()
+UI -- Ctrl : 1.1: computeTranscriptReport()\n1.4a [invalid]: { ok: false, message }
+Ctrl -- Store : 1.2: getState()\n1.5: setLastReport(transcriptReport)
+Store -- UI : 1.6 [Observer]: notify('report:computed')
+Ctrl -- Calc : 1.3: validateCourseInputs(courses, opts)\n1.4b [valid]: calculateTranscript(courses, opts)
+Calc -- Score : 1.3.1: isValidScoreValue(val)\n1.4.1: change(score10, qt, ck)\n1.4.4 [scale10]: convertScale4To10()
+UI -- Chart : 1.7: renderChartCard()\n1.8: attachChartTooltips()
+@enduml

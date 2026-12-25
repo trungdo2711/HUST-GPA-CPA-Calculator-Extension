@@ -1,0 +1,47 @@
+@startuml
+!include common/style.puml
+title UC010 — Target CPA Planner & Greedy Optimal Retake Advisor (Sequence — Strict ECB)\n
+
+actor Student
+participant ":PlannerTabView\n<<boundary>>" as UI
+participant ":PlannerController\n<<control>>" as Ctrl
+participant ":StateStore\n<<entity>>" as Store
+participant ":CalculatorEngine\n<<control>>" as Calc
+
+Student ->> UI : 1: selectTargetPresetOrEdit(targetCpa, remainingCredits, retakeLetter)
+activate UI
+UI -> Ctrl : 1.1: updateAndEvaluatePlan(field, value)
+activate Ctrl
+
+Ctrl -> Store : 1.2: setPlannerInput(field, value) [persist sessionStorage]
+Ctrl -> Store : 1.3: getState() [plannerInputs + lastReport]
+Store --> Ctrl : plannerInputs, distinctCourses, currentCpa, currentCredits
+
+Ctrl -> Calc : 1.4: planTargetCpa(params)
+activate Calc
+Calc -> Calc : 1.4.1: requiredGpa = (target*(C_cur+C_rem) - P_cur) / C_rem
+Calc -> Calc : 1.4.2: maxAchievableCpa = (P_cur + 4.0*C_rem) / (C_cur+C_rem)
+
+alt targetCpa already reached
+  Calc -> Calc : status = ALREADY_ACHIEVED
+else requiredGpa <= 4.0
+  Calc -> Calc : status = FEASIBLE
+else requiredGpa > 4.0 (E12)
+  Calc -> Calc : status = RETAKE_REQUIRED;\npointDeficit = targetPoints - maxPointsNoRetake
+end
+
+Calc -> Calc : 1.4.3: rank retakes by DeltaPoints = (s_target - s_cur)*credits\n(tie-break: F courses first to clear debt Y, E13)
+
+opt pointDeficit > 0
+  Calc -> Calc : 1.4.4: select minimal greedy retake subset covering pointDeficit
+end
+
+Calc --> Ctrl : cpaPlanResult
+deactivate Calc
+
+Ctrl --> UI : 1.5: { plan, syncedFromTranscript }
+deactivate Ctrl
+
+UI --> Student : renderFeasibilityBanner, minimalSubsetAdvice & top10RetakeTable
+deactivate UI
+@enduml

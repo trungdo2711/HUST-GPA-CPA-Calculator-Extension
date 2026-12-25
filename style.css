@@ -589,3 +589,91 @@
 #hust-gpa-modal.hgm-dark .hgm-mi-sub { color: #999; }
 #hust-gpa-modal.hgm-dark .hgm-mi-bad,
 #hust-gpa-modal.hgm-dark .hgm-mi-error { color: #ff8a80; }
+
+/* ===== v3.0: Version Pill, CSV Auto-Fill Badge & Target CPA Planner (UC010) ===== */
+.hgm-ver {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fdeaea;
+  color: #c0272d;
+  padding: 2px 7px;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.hgm-badge-csv {
+  background: #0b5fb0;
+}
+.hgm-planner-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #555;
+}
+.hgm-preset-btn {
+  background: #f1f5f9;
+  color: #0b5fb0;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hgm-preset-btn:hover {
+  background: #e2ecf8;
+}
+.hgm-plan-banner {
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-left: 4px solid #2e7d32;
+  background: #f3faf4;
+}
+.hgm-plan-banner.hgm-plan-warn {
+  border-left-color: #c0272d;
+  background: #fdf3f3;
+}
+.hgm-plan-headline {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #1b5e20;
+}
+.hgm-plan-banner.hgm-plan-warn .hgm-plan-headline {
+  color: #b71c1c;
+}
+.hgm-plan-subline {
+  font-size: 13px;
+  color: #333;
+  line-height: 1.45;
+}
+.hgm-plan-subset {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(183, 28, 28, 0.25);
+  font-size: 13px;
+  color: #7f1d1d;
+}
+.hgm-plan-subtitle {
+  margin: 10px 0 8px;
+  font-size: 14px;
+  color: #c0272d;
+}
+
+#hust-gpa-modal.hgm-dark .hgm-ver { background: #3a2224; color: #ff8a8f; }
+#hust-gpa-modal.hgm-dark .hgm-badge-csv { background: #1d4ed8; }
+#hust-gpa-modal.hgm-dark .hgm-planner-presets { color: #bbb; }
+#hust-gpa-modal.hgm-dark .hgm-preset-btn { background: #2a2b2e; color: #6fb3ff; border-color: #444; }
+#hust-gpa-modal.hgm-dark .hgm-preset-btn:hover { background: #343840; }
+#hust-gpa-modal.hgm-dark .hgm-plan-banner { background: #1f2b22; border-left-color: #4caf50; }
+#hust-gpa-modal.hgm-dark .hgm-plan-banner.hgm-plan-warn { background: #3a2224; border-left-color: #ef5350; }
+#hust-gpa-modal.hgm-dark .hgm-plan-headline { color: #81c784; }
+#hust-gpa-modal.hgm-dark .hgm-plan-banner.hgm-plan-warn .hgm-plan-headline { color: #ff8a8f; }
+#hust-gpa-modal.hgm-dark .hgm-plan-subline { color: #ddd; }
+#hust-gpa-modal.hgm-dark .hgm-plan-subset { color: #ffcdd2; border-top-color: rgba(255, 138, 143, 0.3); }
+#hust-gpa-modal.hgm-dark .hgm-plan-subtitle { color: #ff8a8f; }

@@ -1,0 +1,123 @@
+@startuml
+!include common/style.puml
+hide circle
+hide methods
+title HUST Study Assistant — Conceptual Domain Class Diagram (No Types, No Methods, No FKs)
+
+class StudentProfile {
+  fullName
+  studentId
+}
+
+class Semester {
+  semesterKey
+  semesterName
+  isSummerTerm
+}
+
+class EnrolledCourse {
+  attemptId
+  courseCode
+  courseName
+  credits
+  qtScore
+  ckScore
+  labScore
+}
+
+class CatalogCourse {
+  courseCode
+  courseName
+  credits
+  tuitionCredits
+  qtWeight
+  ckWeight
+}
+
+class CourseConfig {
+  inputMode
+  weightRatio
+  letterGrade
+  customQt
+  customCk
+}
+
+class CourseGradeResult {
+  courseCode
+  credits
+  letterGrade
+  scale4Score
+  scale10Score
+  weightSource
+}
+
+class WarningRecord {
+  semesterKey
+  failedInTermX
+  cumulativeDebtY
+  previousLevel
+  newLevel
+  isSummerTerm
+}
+
+class TranscriptReport {
+  cpaScale4
+  cpaScale10
+  totalCpaCredits
+  showScale10
+}
+
+class MiCalculation {
+  attendance
+  boardWork
+  onlineQuiz
+  midterm
+  finalExam
+  processScore
+  finalGrade
+}
+
+class CpaPlan {
+  currentCpa
+  currentCredits
+  targetCpa
+  remainingCredits
+  requiredGpa
+  maxAchievableCpa
+  feasibilityStatus
+}
+
+class RetakeRecommendation {
+  courseCode
+  currentGrade
+  targetGrade
+  deltaPoints
+  deltaCpa
+  clearsDebt
+}
+
+class InputBackup {
+  schemaType
+  schemaVersion
+  exportedAt
+}
+
+' Transcript & Catalog Associations
+StudentProfile "1" -- "1..*" Semester : enrolls in >
+Semester "1" *-- "1..*" EnrolledCourse : contains >
+EnrolledCourse "0..*" -- "0..1" CatalogCourse : resolves weight from >
+EnrolledCourse "1" -- "0..1" CourseConfig : configured by >
+EnrolledCourse "1" ..> "0..1" CourseGradeResult : evaluates to >
+
+' Analytics, Warnings & Planning
+StudentProfile "1" -- "0..1" TranscriptReport : views >
+TranscriptReport "1" o-- "0..*" CourseGradeResult : summarizes >
+TranscriptReport "1" o-- "0..*" WarningRecord : tracks >
+TranscriptReport "1" -- "0..1" CpaPlan : informs >
+CpaPlan "1" o-- "0..*" RetakeRecommendation : ranks >
+
+' Utilities & Backup
+StudentProfile "1" -- "0..1" MiCalculation : calculates >
+StudentProfile "1" -- "0..*" InputBackup : saves / restores >
+InputBackup "1" o-- "0..*" CourseConfig : serializes >
+@enduml

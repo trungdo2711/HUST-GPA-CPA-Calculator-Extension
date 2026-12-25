@@ -1,0 +1,56 @@
+@startuml
+!include common/style.puml
+title UC001 & UC003 — Transcript Acquisition, CSV Auto-Fill & Sanitized JSON Restore (Sequence)
+
+actor Student
+participant ":ModalShell\n<<boundary>>" as Shell
+participant ":AppControllers\n<<control>>" as Ctrl
+participant ":QldtScraperAdapter\n<<adapter>>" as Scraper
+participant ":CatalogLoader\n<<adapter>>" as CatLoad
+participant ":Sanitizer\n<<control>>" as San
+participant ":StateStore\n<<entity>>" as Store
+
+== Phase 1: UC001 — Open Modal & Automatic CSV Weight Resolution ==
+Student ->> Shell : 1: clickFloatingButton()
+activate Shell
+Shell -> Ctrl : 1.1: loadTranscriptAndCatalog()
+activate Ctrl
+Ctrl -> Scraper : 1.2: scrapeData() [Ant Design level-0/1 rows]
+Scraper --> Ctrl : courses[]
+alt no transcript table found
+  Ctrl --> Shell : 1.3a: { ok: false, error: NO_TRANSCRIPT_FOUND }
+  Shell --> Student : alert("Transcript table not found")
+else courses extracted
+  Ctrl -> CatLoad : 1.3b: loadCatalog() [lazy fetch + memoize 8,174 CSV]
+  CatLoad --> Ctrl : CourseCatalog (O(1) byCode + NFD index)
+  Ctrl -> Store : 1.4: setCurrentCourses(courses)
+  Ctrl --> Shell : 1.5: { ok: true, courses, catalog }
+  Shell --> Student : render4TabModalWithCsvAutoFillBadges()
+end
+deactivate Ctrl
+deactivate Shell
+
+== Phase 2: UC003 — Import Versioned JSON Backup with XSS Sanitization ==
+Student ->> Shell : 2: uploadJsonFile(file)
+activate Shell
+Shell -> Ctrl : 2.1: importBackup(file, confirmMismatch)
+activate Ctrl
+Ctrl -> Ctrl : 2.2: JSON.parse() & validate type == 'hust-gpa-input-data'
+alt invalid JSON or wrong schema
+  Ctrl --> Shell : 2.3a: { ok: false, error: INVALID_SCHEMA }
+  Shell --> Student : alert(errorMessage)
+else valid schema
+  Ctrl -> Scraper : 2.3b: scrapeStudentInfo()
+  Scraper --> Ctrl : { studentId }
+  opt savedId != currentId (E16)
+    Ctrl --> Student : confirm("Different MSSV. Continue?")
+  end
+  Ctrl -> San : 2.4: sanitizeCourseInputs() & sanitizeMi/PlannerInputs()
+  San --> Ctrl : cleanStatePayload (XSS stripped)
+  Ctrl -> Store : 2.5: replaceFromBackup(cleanStatePayload)
+  Store -->> Shell : 2.6: notify('backup:restored') [reset stale results & disable exports]
+  Shell --> Student : reRenderInputsAndShowSuccessAlert()
+end
+deactivate Ctrl
+deactivate Shell
+@enduml

@@ -1,0 +1,23 @@
+# Transient test / build files
+test/__csv_fixture.js
+report/build/*.html
+report/slides/*.html
+tools/
+
+# LaTeX build intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS & Python
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

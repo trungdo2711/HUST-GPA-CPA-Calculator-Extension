@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>HUST Study Assistant v3.0 — Chrome V8 Test & Benchmark Harness</title>
+  <script>
+    window.__HUST_GPA_DISABLE_AUTOBOOT__ = true;
+    window.__HUST_ERRORS__ = [];
+    window.addEventListener('error', (e) => {
+      window.__HUST_ERRORS__.push((e.filename || '') + ':' + e.lineno + ' ' + e.message);
+      const el = document.getElementById('test-json-output');
+      if (el) el.textContent = 'SCRIPT_ERRORS:\n' + window.__HUST_ERRORS__.join('\n');
+    });
+  </script>
+  <!-- Load all 4 layers in exact manifest.json acyclic DAG order -->
+  <script src="../src/domain/constants.js"></script>
+  <script src="../src/domain/sanitizer.js"></script>
+  <script src="../src/domain/scoring.js"></script>
+  <script src="../src/domain/course-index.js"></script>
+  <script src="../src/domain/mi-engine.js"></script>
+  <script src="../src/domain/calculator.js"></script>
+  <script src="../src/infrastructure/storage-adapter.js"></script>
+  <script src="../src/infrastructure/qldt-scraper.js"></script>
+  <script src="../src/infrastructure/catalog-loader.js"></script>
+  <script src="../src/infrastructure/export-adapter.js"></script>
+  <script src="../src/application/state-store.js"></script>
+  <script src="../src/application/controllers.js"></script>
+  <script src="../src/presentation/charts.js"></script>
+  <script src="../src/presentation/calc-tab.js"></script>
+  <script src="../src/presentation/lookup-tab.js"></script>
+  <script src="../src/presentation/mi-tab.js"></script>
+  <script src="../src/presentation/planner-tab.js"></script>
+  <script src="../src/presentation/modal-shell.js"></script>
+  <script src="../src/presentation/bootstrap.js"></script>
+  <script src="./domain.test.js"></script>
+</head>
+<body>
+  <!-- Simulated HUST QLĐT Ant Design Transcript DOM for End-to-End Integration Tests -->
+  <div id="mock-qldt-page">
+    <p>Bảng điểm chi tiết: Nguyễn Văn Minh - 20225108</p>
+    <table class="ant-table">
+      <tbody class="ant-table-tbody">
+        <tr class="ant-table-row ant-table-row-level-0" data-row-key="20231">
+          <td></td><td colspan="4"><span class="title-semester">Học kỳ 20231</span></td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-1" data-row-key="20231">
+          <td>1</td><td>MI1010</td><td>Giải tích I</td><td>3</td>
+          <td>
+            <div class="score-map-item"><span class="score-map-item-key">QT</span><span class="score-map-item-value">9.0</span></div>
+            <div class="score-map-item"><span class="score-map-item-key">CK</span><span class="score-map-item-value">8.5</span></div>
+          </td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-1" data-row-key="20231">
+          <td>2</td><td>PE1010</td><td>Giáo dục thể chất A</td><td>0</td>
+          <td><div class="score-map-item"><span class="score-map-item-key">CK</span><span class="score-map-item-value">8.0</span></div></td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-1" data-row-key="20231">
+          <td>3</td><td>MIL1010</td><td>Giáo dục quốc phòng I</td><td>3</td>
+          <td><div class="score-map-item"><span class="score-map-item-key">CK</span><span class="score-map-item-value">8.0</span></div></td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-0" data-row-key="20232">
+          <td></td><td colspan="4"><span class="title-semester">Học kỳ 20232</span></td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-1" data-row-key="20232">
+          <td>1</td><td>IT1010</td><td>Tin học đại cương</td><td>3</td>
+          <td>
+            <div class="score-map-item"><span class="score-map-item-key">QT</span><span class="score-map-item-value">8.0</span></div>
+            <div class="score-map-item"><span class="score-map-item-key">CK</span><span class="score-map-item-value">9.0</span></div>
+          </td>
+        </tr>
+        <tr class="ant-table-row ant-table-row-level-1" data-row-key="20232">
+          <td>2</td><td>ME2020</td><td>Vẽ kỹ thuật</td><td>2</td>
+          <td>
+            <div class="score-map-item"><span class="score-map-item-key">QT</span><span class="score-map-item-value">6.0</span></div>
+            <div class="score-map-item"><span class="score-map-item-key">CK</span><span class="score-map-item-value">5.0</span></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <pre id="test-json-output">RUNNING</pre>
+
+  <!-- Real CSV data injected by test/run_tests.py via external JS variable window.__REAL_HUST_CSV__ -->
+  <script src="./__csv_fixture.js"></script>
+  <script>
+    if (window.__HUST_ERRORS__.length) {
+      document.getElementById('test-json-output').textContent = 'EARLY_ERRORS:\n' + window.__HUST_ERRORS__.join('\n');
+    }
+    (async function runAll() {
+      const HG = window.__hustGpa;
+      const realCsv = window.__REAL_HUST_CSV__ || null;
+      const domainTests = window.__hustGpaTestBuilder(HG.domain, realCsv);
+
+      const results = [];
+      let passed = 0;
+      let failed = 0;
+
+      async function execTest(id, name, fn) {
+        const t0 = performance.now();
+        try {
+          await fn();
+          passed++;
+          results.push({ id, name, status: 'PASS', ms: Number((performance.now() - t0).toFixed(2)) });
+        } catch (err) {
+          failed++;
+          results.push({ id, name, status: 'FAIL', error: err.message, ms: Number((performance.now() - t0).toFixed(2)) });
+        }
+      }
+
+      for (const tc of domainTests) {
+        await execTest(tc.id, tc.name, tc.fn);
+      }
+
+      // --- Integration Tests T29..T34 inside real Chrome DOM ---
+      await execTest('T29', 'INT/UC001: QldtDomScraperAdapter extracts Ant Design semesters, courses & student info', () => {
+        const scraper = HG.infrastructure.qldtScraper.createQldtScraperAdapter(document);
+        const info = scraper.scrapeStudentInfo();
+        if (info.name !== 'Nguyễn Văn Minh' || info.studentId !== '20225108') {
+          throw new Error('Bad student info: ' + JSON.stringify(info));
+        }
+        const courses = scraper.scrapeData();
+        if (!courses || courses.length !== 5) throw new Error('Expected 5 raw rows, got ' + (courses && courses.length));
+        if (courses[0].ID !== 'MI1010' || courses[0].qt !== 9.0 || courses[0].ck !== 8.5) {
+          throw new Error('Bad scraped course[0]: ' + JSON.stringify(courses[0]));
+        }
+      });
+
+      await execTest('T30', 'INT/ADR-003: Observable StateStore emits events cleanly with ZERO presentation coupling', () => {
+        const mem = {};
+        const fakeSess = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
+        const store = HG.application.stateStore.createStateStore({
+          sessionStorageAdapter: HG.infrastructure.storageAdapter.createSessionStorageAdapter(fakeSess),
+        });
+        const seen = [];
+        const unsub = store.subscribe((ev) => seen.push(ev));
+        store.setCourseInputValue('20231__MI1010', 'weight', '3-7');
+        store.toggleCourseExcluded('20231__MI1010');
+        store.setShowScore10(true);
+        unsub();
+        store.setDarkMode(true);
+        if (seen.join(',') !== 'courseInput:changed,courseExclusion:changed,showScore10:changed') {
+          throw new Error('Unexpected events: ' + seen.join(','));
+        }
+        // Verify persisted JSON includes showScore10 & plannerInputs
+        const saved = JSON.parse(mem[HG.domain.constants.STORAGE_KEY]);
+        if (saved.showScore10 !== true) throw new Error('showScore10 not persisted');
+      });
+
+      await execTest('T31', 'INT/UC001+UC004+UC010: Full 4-Layer Modal open -> CSV Auto-Fill -> Compute -> Charts -> Target CPA Planner', async () => {
+        const mem = {};
+        const fakeSess = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
+        const fakeLocal = { getItem: (k) => mem['L_' + k] || null, setItem: (k, v) => { mem['L_' + k] = v; } };
+        const loader = HG.infrastructure.catalogLoader.createCatalogLoaderAdapter(() => Promise.resolve(realCsv));
+
+        const rt = HG.createExtensionRuntime({
+          sessionStorageAdapter: HG.infrastructure.storageAdapter.createSessionStorageAdapter(fakeSess),
+          localStorageAdapter: HG.infrastructure.storageAdapter.createLocalStorageAdapter(fakeLocal),
+          catalogLoader: loader,
+        });
+        rt.init();
+        if (!document.getElementById('hust-gpa-fab')) throw new Error('FAB button was not mounted');
+
+        await rt.modalShell.openModal();
+        const modal = document.getElementById('hust-gpa-modal');
+        if (!modal) throw new Error('Modal did not open');
+
+        // Verify PE1010 (0 TC) & MIL1010 filtered out -> 3 eligible course rows rendered
+        const rows = modal.querySelectorAll('.hgm-row');
+        if (rows.length !== 3) throw new Error('Expected 3 eligible rows, got ' + rows.length);
+
+        // Verify CSV Auto-Fill badge rendered for MI1010 (3-7) and IT1010 (4-6)
+        const badges = Array.from(modal.querySelectorAll('.hgm-badge-csv')).map((el) => el.textContent);
+        if (!badges.some((b) => b.includes('3-7')) || !badges.some((b) => b.includes('4-6'))) {
+          throw new Error('Missing CSV auto-fill badges: ' + JSON.stringify(badges));
+        }
+
+        // Compute transcript via controller
+        const res = rt.app.computeTranscriptReport();
+        if (!res.ok) throw new Error('Compute failed: ' + res.message);
+        if (res.report.distinctCourses.length !== 3) throw new Error('Expected 3 distinct courses');
+        // MI1010: 0.3*9 + 0.7*8.5 = 8.65 -> 8.7 (A, 4.0, 3TC)
+        // IT1010: 0.4*8 + 0.6*9 = 8.6 (A, 4.0, 3TC)
+        // ME2020: 0.3*6 + 0.7*5 = 5.3 (D+, 1.5, 2TC)
+        // CPA = (12 + 12 + 3) / 8 = 27 / 8 = 3.375
+        if (Math.abs(res.report.cpa - 3.375) > 1e-4) {
+          throw new Error('Expected CPA 3.375, got ' + res.report.cpa);
+        }
+
+        // Verify SVG charts rendered and PDF/Excel buttons enabled
+        if (modal.querySelectorAll('.hgm-chart-svg').length !== 2) throw new Error('Expected 2 SVG charts');
+        if (document.getElementById('hgm-export-pdf').disabled) throw new Error('PDF button remained disabled');
+
+        // Switch to Planner tab (UC010) and verify synced proposal
+        rt.modalShell.switchTab('planner');
+        const planText = document.getElementById('hgm-plan-result').textContent;
+        if (!planText.includes('3.38') && !planText.includes('3.37')) {
+          throw new Error('Planner did not sync transcript CPA: ' + planText);
+        }
+
+        // Toggle Dark Mode (UC009) and verify class + chart re-render
+        rt.store.setDarkMode(true);
+        if (!modal.classList.contains('hgm-dark') && fakeLocal.getItem(HG.domain.constants.DARK_MODE_KEY) !== '1') {
+          throw new Error('Dark mode did not persist');
+        }
+        rt.modalShell.closeModal();
+      });
+
+      await execTest('T32', 'INT/UC003: JSON v1 backward compatibility & v2 roundtrip restore with XSS sanitization', async () => {
+        const mem = {};
+        const fakeSess = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
+        const v2Json = JSON.stringify({
+          type: 'hust-gpa-input-data',
+          version: 2,
+          studentInfo: { name: 'Test', studentId: '20225108' },
+          IDs: ['20232__ME2020'],
+          excludedSemesters: [],
+          collapsedSemesters: ['20231'],
+          showScore10: true,
+          miCalcInputs: { cc: '1', lb: '1', sh: '9', gk: '28', ck: '8.5' },
+          courseInputs: {
+            '20231__MI1010': { mode: 'weight', weight: '<scr' + 'ipt>x</scr' + 'ipt>', customWeight: '2.5-7.5' },
+          },
+        });
+        const fakeJsonAdapter = {
+          buildFileName: () => 'test.json',
+          downloadJson: () => {},
+          readTextFile: () => Promise.resolve(v2Json),
+        };
+        const rt = HG.createExtensionRuntime({
+          sessionStorageAdapter: HG.infrastructure.storageAdapter.createSessionStorageAdapter(fakeSess),
+          jsonFileAdapter: fakeJsonAdapter,
+        });
+        const out = await rt.app.importBackup({}, () => true);
+        if (!out.ok) throw new Error('Import failed: ' + out.error);
+        const st = rt.store.getState();
+        if (!st.IDs.has('20232__ME2020') || st.showScore10 !== true || st.miCalcInputs.ck !== '8.5') {
+          throw new Error('Backup v2 fields not restored');
+        }
+        if (st.courseInputs['20231__MI1010'].weight !== undefined) {
+          throw new Error('XSS weight was not sanitized');
+        }
+        if (st.courseInputs['20231__MI1010'].customWeight !== '2.5-7.5') {
+          throw new Error('Valid fractional weight lost during sanitization');
+        }
+      });
+
+      // --- Real Performance Benchmark (for Report Chapter 6!) ---
+      const benchmark = {};
+      if (realCsv) {
+        const tParse0 = performance.now();
+        const catalog = HG.domain.courseIndex.buildCourseCatalog(realCsv);
+        benchmark.csvParseAndIndexMs = Number((performance.now() - tParse0).toFixed(2));
+        benchmark.catalogCourses = catalog.courses.length;
+
+        const queries = ['MI1010', 'giai tich', 'tin hoc', 'triet hoc', 'IT3120', 'vat ly', 'tieng anh', 'kinh te', 'xac suat', 'co so du lieu'];
+        const searchTimes = [];
+        for (let iter = 0; iter < 5; iter++) {
+          for (const q of queries) {
+            const s0 = performance.now();
+            HG.domain.courseIndex.searchCourses(catalog, q, 100);
+            searchTimes.push(performance.now() - s0);
+          }
+        }
+        searchTimes.sort((a, b) => a - b);
+        benchmark.searchRuns = searchTimes.length;
+        benchmark.searchP50Ms = Number(searchTimes[Math.floor(searchTimes.length * 0.5)].toFixed(3));
+        benchmark.searchP95Ms = Number(searchTimes[Math.floor(searchTimes.length * 0.95)].toFixed(3));
+
+        // 80-course, 8-semester realistic graduation transcript benchmark
+        const synthetic80 = [];
+        const sampleCodes = catalog.courses.filter((c) => c.credits > 0 && !/^MIL/i.test(c.courseCode)).slice(0, 80);
+        for (let i = 0; i < 80; i++) {
+          const semIdx = Math.floor(i / 10);
+          const semKey = String(20211 + Math.floor(semIdx / 2) * 10 + (semIdx % 2));
+          const c = sampleCodes[i];
+          synthetic80.push({
+            id: `${semKey}__${c.courseCode}`,
+            ID: c.courseCode,
+            Name: c.courseName,
+            Credit: c.credits,
+            qt: 6.5 + (i % 7) * 0.5,
+            ck: 5.5 + (i % 9) * 0.5,
+            semesterKey: semKey,
+            semesterName: `Học kỳ ${semKey}`,
+          });
+        }
+        const calcTimes = [];
+        let lastRep = null;
+        for (let r = 0; r < 50; r++) {
+          const c0 = performance.now();
+          lastRep = HG.domain.calculator.calculateTranscript(synthetic80, { catalog, showScore10: true });
+          HG.domain.calculator.planTargetCpa({
+            distinctCourses: lastRep.distinctCourses,
+            targetCpa: 3.6,
+            remainingCredits: 20,
+          });
+          HG.presentation.charts.buildLineChartSvg('GPA', lastRep.chartData.labels, lastRep.chartData.gpaValues, '#c0272d', 'b-gpa', lastRep.chartData.pointLabels, false, false);
+          calcTimes.push(performance.now() - c0);
+        }
+        calcTimes.sort((a, b) => a - b);
+        benchmark.transcript80Courses = synthetic80.length;
+        benchmark.calcAndChartP50Ms = Number(calcTimes[Math.floor(calcTimes.length * 0.5)].toFixed(3));
+        benchmark.calcAndChartP95Ms = Number(calcTimes[Math.floor(calcTimes.length * 0.95)].toFixed(3));
+        benchmark.autoFilledCsvCount = lastRep.results.filter((x) => x.weightSource === 'csv').length;
+      }
+
+      document.getElementById('test-json-output').textContent = JSON.stringify(
+        { passed, failed, total: passed + failed, benchmark, results },
+        null,
+        2
+      );
+    })().catch((err) => {
+      document.getElementById('test-json-output').textContent = 'FATAL: ' + (err && err.stack || err);
+    });
+  </script>
+</body>
+</html>

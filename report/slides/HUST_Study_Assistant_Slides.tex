@@ -1,0 +1,478 @@
+\documentclass[t, aspectratio=169, 10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\def\slideContentLeftMargin{0.60cm}
+\def\slideContentRightMargin{0.60cm}
+\def\hustHeaderHeight{0.82cm}
+\def\slideContentTopPadding{0pt}
+
+\usepackage[blue, 169]{beamerthemeHUST}
+
+\definecolor{hustdark}{HTML}{003B5C}
+\definecolor{hustlight}{HTML}{F0F6FA}
+\definecolor{husttint}{HTML}{DCECF6}
+\definecolor{slate}{HTML}{222933}
+\definecolor{muted}{HTML}{556070}
+\definecolor{okgreen}{HTML}{166534}
+\definecolor{bordergray}{HTML}{D8DEE6}
+
+\setbeamercolor{structure}{fg=hustprimary}
+\setbeamercolor{alerted text}{fg=hustprimary}
+\setbeamercolor{normal text}{fg=slate}
+\setbeamercolor{itemize item}{fg=hustprimary}
+\setbeamercolor{itemize subitem}{fg=hustdark}
+\setbeamercolor{enumerate item}{fg=hustprimary}
+\setbeamercolor{block title}{bg=hustprimary,fg=white}
+\setbeamercolor{block body}{bg=hustlight,fg=slate}
+
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{block title}{size=\footnotesize,series=\bfseries}
+\setbeamerfont{block body}{size=\scriptsize}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pass}{\textbf{\color{okgreen}PASS}}
+\newcommand{\kpi}[2]{%
+  \begin{tikzpicture}[baseline]
+    \node[draw=bordergray, fill=hustlight, rounded corners=3pt, inner sep=3.5pt, text width=2.45cm, align=center] {
+      {\normalsize\bfseries\color{hustprimary}#1}\\[-1pt]
+      {\tiny\color{muted}#2}
+    };
+  \end{tikzpicture}%
+}
+
+\renewcommand{\titlePageTitleX}{-0.35cm}
+\renewcommand{\titlePageTitleY}{-0.10cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+\title{\texorpdfstring{\huge HUST Study Assistant\\Extension (v3.0)}{HUST Study Assistant Extension (v3.0)}}
+\subtitle{\texorpdfstring{\normalsize IT3120E System Analysis \& Design \;\textbar\; Instructor: Dr.\ Nguyen Huu Duc}{IT3120E System Analysis and Design}}
+\author{\texorpdfstring{\small Zero-Backend 4-Layer Academic Analytics \& Target CPA Planner (MV3)}{Zero-Backend 4-Layer MV3 Extension}}
+\institute{School of ICT (SoICT), HUST \;\textbar\; December 2026}
+
+\useThinBar
+\useStyleHustFull
+
+\begin{document}
+
+% SLIDE 1: TITLE
+\hidePageNumber
+\husttitlepage
+\resetPageCount
+\showPageNumber
+
+% SLIDE 2: AGENDA
+\begin{frame}{Agenda}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{1. Problem, Audit \& Scope (Slides 3--5)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item HUST QL\DJ T pain points \& empirical audit of 8,174 courses
+          \item 10 active Use Cases (\code{UC001}--\code{UC010}) across 3 packages
+          \item 12-entity Conceptual Domain Model \& HUST regulations
+        \end{itemize}
+      \end{block}
+      \vspace{0.14cm}
+      \begin{block}{2. Core Behavioral Flows (Slides 6--8)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \code{UC004}: Strict ECB GPA/CPA calculation \& warning FSM
+          \item \code{UC001}/\code{UC003}: SPA auto-fill \& XSS-sanitized JSON backup
+          \item \code{UC010}: Target CPA Planner \& greedy optimal retake advisor
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{3. Clean 4-Layer Architecture (Slides 9--12)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Weighted style matrix (4-Layer Clean MV3: 4.90 / 5.00)
+          \item v2.0 $\to$ v3.0 refactor: 0 cycles, \code{domain} $I = 0.00$, Observer store
+          \item Component architecture, offline libraries \& MV3 deployment
+        \end{itemize}
+      \end{block}
+      \vspace{0.14cm}
+      \begin{block}{4. Verification, Demo \& Reflection (Slides 13--15)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item 32/32 automated Chrome V8 tests \& sub-millisecond benchmark
+          \item Live demo walkthrough, trade-offs \& future roadmap
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.22cm}
+  \centering
+  \kpi{17 Diagrams}{UML 2.5 PlantUML}\hspace{0.15cm}
+  \kpi{I = 0.00}{0 Cyclic Deps}\hspace{0.15cm}
+  \kpi{8,174 / 8,174}{100\% CSV Auto-Fill}\hspace{0.15cm}
+  \kpi{32 / 32}{V8 Tests PASS}\hspace{0.15cm}
+  \kpi{0.4 ms}{80-Course Calc}
+\end{frame}
+
+% SLIDE 3: PROBLEM & EMPIRICAL AUDIT
+\begin{frame}{Problem Statement \& Empirical Audit of 8,174 HUST Courses}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      \textbf{Observed Student Gaps on \code{qldt.hust.edu.vn}:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \alert{\textbf{Delayed GPA/CPA:}} Component grades (\code{QT}, \code{CK}) appear before official letter grades finalize.
+        \item \alert{\textbf{No What-If or Target CPA Guidance:}} Cannot simulate scores or rank optimal retakes.
+        \item \alert{\textbf{Complex Probation Rules:}} Term debt $X$, cumulative debt $Y$, summer skips, and $Y > 24 \Rightarrow \text{Level 3}$.
+        \item \alert{\textbf{Empirical Audit of 8,174 Courses (v2.0 Flaws):}}
+          \begin{itemize}\setlength{\itemsep}{1pt}
+            \item Hardcoding \code{MI/SSH = 5-5} misclassified \textbf{125/336 courses (37.2\%)} (e.g., \code{MI1010} is \code{3-7}).
+            \item Tenth-only dropdowns missed \textbf{439 fractional courses (5.4\%)} (\code{25-75}: 430; \code{35-65}: 9) + \code{0-100} (278).
+          \end{itemize}
+      \end{itemize}
+      \vspace{0.06cm}
+      \begin{block}{v3.0 Engineering Goal}
+        100\% client-side MV3 privacy (\code{permissions: []}), 100\% CSV auto-fill accuracy, clean 4-layer core ($I=0.00$), and Target CPA planning.
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.4cm, keepaspectratio]{../../diagrams/out/02a-activity-as-is.png}\\[-1pt]
+      {\scriptsize\color{muted} AS-IS manual spreadsheet \& probation workflow}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 4: SCOPE & USE CASES
+\begin{frame}{Functional Scope: 10 Active Use Cases Across 3 Packages}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabularx}{\linewidth}{@{}p{2.1cm} L@{}}
+        \toprule
+        \textbf{Package} & \textbf{Use Cases \& Responsibilities} \\
+        \midrule
+        Acquisition \& Config & \code{UC001} Scrape \& CSV auto-fill; \code{UC002} What-if \& exclusions; \code{UC003} Versioned JSON v2 backup \\
+        Analytics \& Reporting & \code{UC004} GPA/CPA, warnings \& SVG charts; \code{UC005} A4 PDF; \code{UC006} 3-sheet Excel; \textbf{\code{UC010} Target CPA Planner} \\
+        Student Utilities & \code{UC007} 8,174-course search; \code{UC008} MI component grade; \code{UC009} Light/Dark theme \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{0.10cm}
+      \begin{block}{Actors \& Trust Boundary}
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Primary:} \code{Student} (HUST undergraduate).
+          \item \textbf{Secondary:} \code{QldtPortal} (read-only DOM) \& \code{BrowserRuntime} (MV3 sandbox, Storage, CSV, Local FS).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.5cm, keepaspectratio]{../../diagrams/out/01-use-case.png}\\[-1pt]
+      {\scriptsize\color{muted} System Use Case Diagram (UML 2.5)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 5: DOMAIN MODEL
+\begin{frame}{Conceptual Domain Model \& HUST Regulation Rules}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \scriptsize
+      \textbf{12 Conceptual Entities} (strictly zero data types, methods, or FKs): \code{StudentProfile}, \code{Semester}, \code{EnrolledCourse}, \code{CatalogCourse}, \code{CourseConfig}, \code{CourseGradeResult}, \code{WarningRecord}, \code{TranscriptReport}, \code{MiCalculation}, \code{CpaPlan}, \code{RetakeRecommendation}, \code{InputBackup}.
+      \vspace{0.06cm}
+      \begin{block}{Key Enforced HUST Business Rules}
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{BR-01:} Auto-filter 0-credit (\code{PE*}) and defense (\code{MIL*}) courses.
+          \item \textbf{BR-02/03:} IEEE-754 safe half-up rounding; $QT < 3$ or $CK < 3 \Rightarrow F$.
+          \item \textbf{BR-04/08:} Decision 3320 scale-10 piecewise conversion; CPA keeps max attempt per course code.
+          \item \textbf{BR-06/07:} 12 weight options (\code{0-10} to \code{9-1}, incl.\ \code{2.5-7.5}, \code{3.5-6.5}) auto-filled in $O(1)$ from CSV.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.5cm, keepaspectratio]{../../diagrams/out/03-domain-model.png}\\[-1pt]
+      {\scriptsize\color{muted} Conceptual Domain Class Diagram (12 entities)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 6: UC004 DEEP DIVE
+\begin{frame}{Core Flow Deep Dive: UC004 Strict ECB Calculation}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.39\textwidth}
+      \scriptsize
+      \textbf{Strict ECB (Fixed from v2.0):}
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \code{CalcTabView} talks strictly to \code{CalculationController} (zero direct entity/storage access).
+        \item Pure \code{validateCourseInputs()} aggregates all invalid fields (step $0.5$, $[0,10]$) into one alert while skipping hidden Letter-mode fields.
+        \item \code{calculateTranscript()} runs IEEE-754 safe grading, retake dedup, and Decision 3320 conversion in \textbf{0.4 ms}.
+        \item \code{StateStore.setLastReport()} notifies views via \textbf{Observer} to render interactive SVG charts and sync \code{UC010}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.5cm, keepaspectratio]{../../diagrams/out/07-uc004-sequence.png}\\[-1pt]
+      {\scriptsize\color{muted} UC004 B-C-E Sequence Diagram with Observer notification}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 7: ACADEMIC WARNING FSM
+\begin{frame}{HUST Academic Warning Finite State Machine (BR-09)}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scriptsize
+      \textbf{Deterministic Reducer (\code{calculateAcademicWarnings}):}
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item Tracks per-term failed credits ($X$) and cumulative unresolved debt ($Y$) chronologically.
+        \item \textbf{Summer Exemption (\code{E09}):} Term codes ending in \code{3} update $Y$ when retakes pass but keep prior level unchanged.
+        \item \textbf{Escalation / Recovery:} $X > 16 \Rightarrow +2$; $8 < X \le 16 \Rightarrow +1$; $X \le 4 \Rightarrow -1$ (from L1/L2); L3 drops to L2 when $Y \le 24$.
+        \item \textbf{Highest-Priority Override (\code{E10}):} $Y > 24$ in any regular term forces \textbf{Level 3} (dismissal risk warning).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.4cm, keepaspectratio]{../../diagrams/out/12-state-academic-warning.png}\\[-1pt]
+      {\scriptsize\color{muted} Academic Warning Level FSM (Levels 0--3)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 8: UC010 TARGET CPA PLANNER
+\begin{frame}{New Decision Support: UC010 Target CPA \& Retake Advisor}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \scriptsize
+      \textbf{Exact Credit-Point Algebra (\code{planTargetCpa}):}
+      \begin{itemize}\setlength{\itemsep}{2.2pt}
+        \item Syncs directly from computed transcript (or manual CPA + credits) with honor presets (\code{2.50}, \code{3.20}, \code{3.60}).
+        \item Computes required average GPA over remaining credits $C_{\text{rem}}$ and max CPA without retakes.
+        \item Classifies into \code{AlreadyAchieved}, \code{Feasible}, or \code{RetakeRequired} with exact \code{pointDeficit}.
+        \item \textbf{Greedy Optimal Retake Ranking:} Ranks low-grade courses by $\Delta P_m = (s_{\text{target}} - s_{4,m}) c_m$ without inflating denominator credits; ties prioritize \code{F} courses to reduce debt $Y$ (\code{E13}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.4cm, keepaspectratio]{../../diagrams/out/10-uc010-planner-sequence.png}\\[-1pt]
+      {\scriptsize\color{muted} UC010 Sequence Diagram (Strict ECB)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 9: ARCHITECTURE STYLE MATRIX
+\begin{frame}{Architecture Style Selection \& Key ADRs}
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Architecture Characteristic (Weight)} & \textbf{Cloud Web App} & \textbf{Userscript} & \textbf{MV3 Monolith (v2.0)} & \cellcolor{husttint}\textbf{\color{hustprimary}4-Layer MV3 (v3.0)} \\
+    \midrule
+    Data Privacy \& Zero-Server Trust (30\%) & 2 & 4 & 5 & \cellcolor{hustlight}\textbf{5} \\
+    QL\DJ T Integration \& CSP Safety (25\%) & 1 & 2 & 5 & \cellcolor{hustlight}\textbf{5} \\
+    Maintainability \& Testability (20\%)    & 4 & 1 & 2 & \cellcolor{hustlight}\textbf{5} \\
+    Offline Capability \& Latency (15\%)     & 2 & 3 & 5 & \cellcolor{hustlight}\textbf{5} \\
+    Zero-Ops Cost \& Simplicity (10\%)       & 1 & 5 & 4 & \cellcolor{hustlight}\textbf{4} \\
+    \midrule
+    \textbf{Weighted Score (/ 5.00)} & \textbf{2.05} & \textbf{2.85} & \textbf{4.30} & \cellcolor{husttint}\textbf{\color{hustprimary}4.90} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.18cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{ADR-001 to ADR-003 (Privacy \& Clean Core)}
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{ADR-001:} Zero-backend MV3 (\code{permissions: []}).
+          \item \textbf{ADR-002:} Offline bundled libs (~2 MB) beat QL\DJ T CSP.
+          \item \textbf{ADR-003:} 4-layer acyclic DAG + Observer \code{StateStore}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{ADR-004 to ADR-006 (Domain \& Speed)}
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{ADR-004:} IEEE-754 guard + Warning FSM + Greedy Planner.
+          \item \textbf{ADR-005:} 4-tier client storage + whitelist XSS sanitizer.
+          \item \textbf{ADR-006:} Pre-normalized NFD index + $O(1)$ CSV auto-fill.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 10: LOGICAL VIEW & COUPLING METRICS
+\begin{frame}{Logical View: Acyclic 4-Layer Refactor (v2.0 $\to$ v3.0)}
+  \centering
+  \includegraphics[width=0.96\textwidth, height=3.45cm, keepaspectratio]{../../diagrams/out/04-package-overview.png}
+  \vspace{0.12cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.1}
+      \begin{tabularx}{\linewidth}{@{}l c c c L@{}}
+        \toprule
+        \textbf{Package} & \textbf{Ca} & \textbf{Ce} & \textbf{I} & \textbf{Role} \\
+        \midrule
+        \code{domain} (6) & 3 & 0 & \textbf{0.00} & Pure JS core; 0 DOM imports \\
+        \code{application} (2) & 2 & 1 & \textbf{0.33} & Controllers + Observer store \\
+        \code{infrastructure} (4) & 1 & 1 & \textbf{0.50} & DOM/Storage/CSV/PDF adapters \\
+        \code{presentation} (6) & 1 & 1 & \textbf{0.50} & Strict ECB UI boundaries \\
+        \code{bootstrap} (1) & 0 & 3 & \textbf{1.00} & DI Composition Root \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Cycles Eliminated in v3.0}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Broke \code{state -> ui} via \code{StateStore.subscribe()}.
+          \item Moved \code{isValidScoreValue()} to \code{domain/scoring.js}, breaking \code{mi -> compute}.
+          \item Result: \textbf{0 cyclic dependencies} and dual-mode UMD tests.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 11: DESIGN CLASS & COMPONENT ARCHITECTURE
+\begin{frame}{Implementation View: Components \& Layered Design Patterns}
+  \centering
+  \includegraphics[width=0.95\textwidth, height=3.70cm, keepaspectratio]{../../diagrams/out/15-component-architecture.png}
+  \vspace{0.12cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{block}{Presentation Patterns}
+        Strict ECB separation, \code{MutationObserver}, 4-tab Composite Modal, \code{escapeHtml} + \code{CSS.escape}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.325\textwidth}
+      \begin{block}{Integration Patterns}
+        Ant Design DOM Adapter (\code{qldt-scraper}), Lazy Memoized CSV Singleton, Offline Export Facade + \code{Promise.all} PNGs.
+      \end{block}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{block}{Persistence Patterns}
+        4-Tier Storage Adapter (RAM / \code{sessionStorage} / \code{localStorage} / JSON v2) + Whitelist Sanitizer.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 12: DEPLOYMENT & PRIVACY
+\begin{frame}{Deployment View: Zero-Backend MV3 Sandbox \& Privacy}
+  \centering
+  \includegraphics[width=0.96\textwidth, height=3.85cm, keepaspectratio]{../../diagrams/out/16-deployment-mv3.png}
+  \vspace{0.12cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Least-Privilege Security Posture}
+        \code{"permissions": []}; \code{host\_permissions} locked to \code{qldt.hust.edu.vn/*}; Isolated World prevents page script tampering; zero telemetry or cloud calls.
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Offline Export & Backup Guarantees}
+        Vietnamese \code{NotoSansVN} PDF with Light-mode 2x PNG charts, 3-sheet numeric Excel, and v1/v2 JSON backup with MSSV mismatch guard.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 13: AUTOMATED TESTS & BENCHMARK
+\begin{frame}{Verification: 32/32 Chrome V8 Tests \& Real Benchmarks}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \textbf{\footnotesize Chrome 159 V8 Benchmark (\code{python test/run\_tests.py})}
+      \vspace{0.06cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabularx}{\linewidth}{@{}L r r c@{}}
+        \toprule
+        \textbf{Metric} & \textbf{Observed} & \textbf{Target} & \textbf{Status} \\
+        \midrule
+        Automated Test Suite & \textbf{32 / 32} & 100\% & \pass \\
+        Catalog Weight Coverage & \textbf{8,174 / 8,174} & $\ge 99\%$ & \pass \\
+        CSV Parse + NFD Index & \textbf{20.7 ms} & $<100\text{ ms}$ & \pass \\
+        Search Latency (p50/p95) & \textbf{0.5 / 1.2 ms} & $<20\text{ ms}$ & \pass \\
+        80-Course Calc+Chart & \textbf{0.4 / 0.7 ms} & $<100\text{ ms}$ & \pass \\
+        Transcript Auto-Fill & \textbf{80 / 80 (100\%)} & $\ge 95\%$ & \pass \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{32 Automated Unit \& DOM Integration Tests}
+        \begin{itemize}\setlength{\itemsep}{1.8pt}
+          \item \textbf{T01--T08:} IEEE-754 boundary (\code{6.999999 -> B}), $<3$ fail rule, \code{0-10} final-only, Q\DJ{} 3320, fractional weights, \code{MIL*} filter.
+          \item \textbf{T09--T12:} RFC-4180 CSV, 100\% 8,174 coverage, NFD search, \code{MI1010 -> 3-7} auto-fill override.
+          \item \textbf{T13--T22:} Retake dedup, 5-term Warning FSM, MI engine, Target CPA Planner \& \code{F} debt tie-break.
+          \item \textbf{T23--T32:} XSS sanitizer, Observable Store, real Ant Design DOM scrape, full 4-tab modal compute \& v2 JSON restore.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 14: LIVE DEMO WALKTHROUGH
+\begin{frame}{Live Demo Walkthrough (5 Minutes)}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}c l L@{}}
+    \toprule
+    \textbf{Step} & \textbf{Use Cases} & \textbf{Live Demonstration Scenario \& Verified Capabilities} \\
+    \midrule
+    \textbf{1 (1.0m)} & \code{UC001}, \code{UC002} & Open HUST QL\DJ T transcript $\to$ click FAB $\to$ show automatic \textbf{CSV Auto-Fill badges} (\code{MI1010 -> 3-7}, \code{IT1010 -> 4-6}), 0-credit/\code{MIL*} filtering, and instant semester progress counters. \\
+    \textbf{2 (1.0m)} & \code{UC004}, \code{UC009} & Enter hypothetical scores, exclude a course/semester, enable Decision 3320 scale-10 $\to$ compute GPA/CPA, Academic Warning progression, and interactive SVG charts; toggle Dark Mode. \\
+    \textbf{3 (1.0m)} & \code{UC010} & Switch to \textbf{Target CPA Planner} $\to$ click \textit{Very Good (3.20)} / \textit{Excellent (3.60)} presets $\to$ inspect required GPA, minimal retake subset, and ranked retake table. \\
+    \textbf{4 (1.0m)} & \code{UC005}--\code{UC008} & Export Vietnamese A4 PDF (Light-mode 2x PNG charts) & 3-sheet Excel; search \code{giai tich} across 8,174 courses; demo MI component calculator & JSON v2 backup/restore (\code{UC003}). \\
+    \textbf{5 (1.0m)} & Verification & Run \code{python test/run\_tests.py} live showing \textbf{32/32 PASS} and Chrome V8 sub-millisecond benchmark metrics. \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% SLIDE 15: TRADEOFFS, LESSONS & REFERENCES
+\begin{frame}{v2.0 $\to$ v3.0 Evolution, Trade-Offs \& References}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Key Engineering Improvements \& Trade-Offs}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Acyclic Clean Core:} Removed 2 cycles; $I=0.00$ pure domain runs in Chrome MV3 and Node.js without a bundler.
+          \item \textbf{Empirical Accuracy:} Fixed 37.2\% MI/SSH error & 5.4\% missing fractional weights via 100\% CSV coverage.
+          \item \textbf{DOM Coupling Trade-Off:} Ant Design selectors isolated cleanly in 1 adapter (\code{qldt-scraper.js}).
+          \item \textbf{Bundle Size (~2 MB):} Deliberately traded for zero-server privacy and offline CSP resilience.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{References}
+        \begin{enumerate}\setlength{\itemsep}{3pt}
+          \item HUST Academic Affairs Office, \textit{Undergraduate Training Regulations \& Decision 3320/Q\DJ-\DJ HBK-\DJ T\DJ H}.
+          \item M.\ Richards \& N.\ Ford, \textit{Fundamentals of Software Architecture}, O'Reilly, 2020.
+          \item P.\ Kruchten, ``The 4+1 View Model of Architecture,'' \textit{IEEE Software}, 1995.
+          \item A.\ Dennis, B.\ Wixom, D.\ Tegarden, \textit{Systems Analysis and Design with UML}, 6th ed., Wiley, 2020.
+          \item DucTapCodeDao, \textit{HUST GPA/CPA Calculator v2.0.0 Baseline (MIT)}, GitHub.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 16: THANK YOU
+\hidePageNumber
+\hustcontactpage{\vspace*{0.2cm}\Huge THANK YOU \& Q\&A}{%
+  \vspace*{0.15cm}
+  {\normalsize\bfseries HUST Study Assistant (v3.0)}\\[4pt]
+  {\footnotesize IT3120E System Analysis \& Design \;\textbar\; School of ICT (SoICT), HUST}\\[2pt]
+  {\footnotesize Instructor: Dr.\ Nguyen Huu Duc}\\[12pt]
+  {\scriptsize Deliverables: English Academic Report PDF \;\textbullet\; 17 UML 2.5 PlantUML Diagrams \;\textbullet\; 4-Layer MV3 Extension \;\textbullet\; 32/32 Automated Tests}
+}
+
+\end{document}

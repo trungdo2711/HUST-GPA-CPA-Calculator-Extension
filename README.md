@@ -1,72 +1,54 @@
-# HUST GPA/CPA Calculator
+# HUST Study Assistant (v3.0.0)
 
-Chrome/Edge extension tự động đọc bảng điểm cá nhân trên **QLĐT HUST** (Đại học Bách khoa Hà Nội) và tính GPA/CPA.
+**Course:** IT3120E — System Analysis & Design (School of ICT, Hanoi University of Science and Technology)  
+**Architecture:** Zero-Backend 4-Layer Clean Architecture (Chrome / Edge Manifest V3)  
+**License:** MIT (built upon the open-source MIT v2.0.0 baseline by `DucTapCodeDao`, re-architected and extended to v3.0.0)
 
-![license](https://img.shields.io/badge/license-MIT-blue.svg)
+---
 
-## Ủng hộ nhà phát triển cốc cà phê hoặc ly trà đá tại đây:
- 
-<p align="center"><img src="images/donate-qr.jpg" alt="Mã QR donate" width="300"></p>
+## Key Capabilities & v3.0 Architectural Upgrades
 
-## Tính năng
+- **Clean 4-Layer Acyclic Architecture (`src/`):** Refactored from v2.0's tightly coupled global namespace (`content-src/`) into **4 strictly acyclic layers** (`domain/`, `infrastructure/`, `application/`, `presentation/`) with **0 cyclic dependencies** and pure-JS domain Instability **`I = 0.00`**.
+- **Automatic QT–CK Weight Lookup Across All 8,174 HUST Courses (`BR-07`):** Resolves official HUST course weights in `O(1)` from `data/hust_courses_final.csv` — eliminating the **37.2% MI/SSH weight misclassification** (125/336 courses) and adding full support for fractional weights (`2.5-7.5`, `3.5-6.5`, `0-10`) covering **100% of all 8,174 cataloged courses**.
+- **Target CPA Planner & Optimal Retake Advisor (`UC010`):** Computes exact required GPA across remaining credits, maximum achievable CPA, and ranks retake candidates by marginal CPA gain (`Delta CPA`), prioritizing failing (`F`) courses on ties to also clear academic warning debt (`Y`).
+- **Academic Regulation Accuracy:** IEEE-754 safe half-up rounding, HUST failing threshold (`QT < 3` or `CK < 3 => F`), retake deduplication (best scale-4 attempt), Decision 3320 piecewise scale-4 → scale-10 conversion, and full Academic Warning Finite State Machine (Levels 0–3, summer semester exemption, `Y > 24` override).
+- **100% Privacy-Preserving & Offline Capable:** `permissions: []`, zero external servers, bundled offline `jsPDF v4.2.1` + `AutoTable v5.0.8` + `NotoSansVN` + `SheetJS`, XSS output encoding (`escapeHtml`) and whitelist JSON sanitization (`sanitizeCourseInputs`).
+- **Automated Verification (`32/32 PASS`):** Dual-mode unit & Chrome DOM integration suite runnable via `python test/run_tests.py` (Chromium V8) or `node --test test/domain.test.js`.
 
-- Tự động đọc bảng điểm ngay trên trang `qldt.hust.edu.vn`.
-- Tính GPA theo từng học kỳ, CPA toàn khóa.
-- Cho phép nhập điểm quá trình/cuối kỳ giả định để tính toán.
-- Cho phép loại 1 hoặc nhiều học phần trong quá trình tính toán.
-- Hỗ trợ vẽ biểu đồ GPA/CPA theo học kỳ.
-- Xuất bảng điểm ra file **PDF** và **Excel (.xlsx)**.
-- Tra cứu trọng số QT-CK các học phần.
-- Tính điểm các học phần MI dựa vào các điểm thành phần.
+---
 
-## Cài đặt
+## Repository Structure
 
-**Video hướng dẫn tải và cài đặt:** [https://youtu.be/9hdrniJtfb0?si=pnUCxQGrzpIc5ORI](https://youtu.be/9hdrniJtfb0?si=pnUCxQGrzpIc5ORI)
+| Path | Description |
+|---|---|
+| `manifest.json`, `style.css`, `src/` | Manifest V3 extension (4-layer `domain/`, `infrastructure/`, `application/`, `presentation/`) |
+| `data/hust_courses_final.csv` | Official 8,174-course HUST catalog (`course_code`, `credits`, `QTweight`, `CKweight`) |
+| `libs/` | Bundled offline libraries (`jsPDF`, `AutoTable`, `NotoSansVN`, `SheetJS`) |
+| `test/` | 32 automated unit & DOM integration tests + V8 performance benchmark (`test/run_tests.py`) |
+| `docs/` | English IT3120E specifications: [Glossary](docs/glossary.md), [Use Cases](docs/use-cases.md), [Business Rules](docs/business-rules.md), [NFRs](docs/nfr.md), [Edge Cases](docs/edge-cases.md), [Traceability](docs/traceability.md), and [Architecture / ADRs](docs/architecture/adrs.md) |
+| `diagrams/` | 16 synchronized PlantUML UML 2.5 diagrams (`*.puml` + rendered `out/*.png` + `review.html`) |
+| `report/` | English IT3120E Academic Report ([HUST_Study_Assistant_Report.tex](report/HUST_Study_Assistant_Report.tex) → [HUST_Study_Assistant_Report.pdf](report/build/HUST_Study_Assistant_Report.pdf)) & 16-slide HUST Presentation Deck ([HUST_Study_Assistant_Slides.tex](report/slides/HUST_Study_Assistant_Slides.tex) → [HUST_Study_Assistant_Slides.pdf](report/slides/HUST_Study_Assistant_Slides.pdf)) |
 
-**Video giới thiệu phiên bản v2.0.0:** [https://youtu.be/jbpxFdIwyWQ](https://youtu.be/jbpxFdIwyWQ)
-1. Tải hoặc `git clone` repo này về máy.
-2. Vào `chrome://extensions` (Chrome/Edge).
-3. Bật **Developer mode** (Chế độ nhà phát triển).
-4. Bấm **Tải tiện ích đã giải nén** → chọn thư mục gốc của repo (thư mục chứa `manifest.json`).
+---
 
-## Cách dùng
+## Quick Start
 
-1. Đăng nhập `qldt.hust.edu.vn` → **Học tập → Xem điểm** → tab **Điểm chi tiết**.
-2. Đợi bảng điểm load xong, bấm biểu tượng **Tiện ích**(hình mảnh ghép) ở góc trên bên phải màn hình.
-3. Bấm vào icon 3 dấu chấm cùng hàng với tiện ích **HUST GPA/CPA Calculator**, ở mục **Tiện ích này có thể đọc và thay đổi dữ liệu trang web**, chọn **Khi bạn nhấp vào tiện ích**. Những lần sau có thể bỏ qua bước 3.
-4. Bấm vào tiện ích **HUST GPA/CPA Calculator**, sau đó nhấn phím F5 để load lại trang. Sau đó bấm nút nổi **📊 Tính GPA/CPA** ở góc dưới phải màn hình.
-4. Chọn cấu hình trọng số/điểm chữ cho từng học phần cần thiết, sau đó bấm **Tính GPA/CPA**.
-5. Xem kết quả, hoặc bấm **Xuất PDF** / **Xuất Excel** để tải bảng điểm về máy.
+### 1. Load Extension in Chrome / Edge (Manifest V3)
+1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+2. Click **Load unpacked** and select this repository root (`HUST-GPA-CPA-Calculator-Extension/`).
+3. Visit `https://qldt.hust.edu.vn/students/learn/personal-transcript*` (**Học tập → Xem điểm → Điểm chi tiết**) and click **🎓 HUST Study Assistant**.
 
-## Cấu trúc project
- 
+### 2. Run All 32 Automated Tests & Benchmark
+```bash
+# Run in Chromium V8 (unit tests + Ant Design DOM integration + 8,174-course benchmark)
+python test/run_tests.py
+
+# Or run pure domain unit tests in Node.js (v18+)
+node --test test/domain.test.js
 ```
-hust-gpa-extension/
-├── manifest.json
-├── content-src/
-│   ├── state.js
-│   ├── scoring.js
-│   ├── scraper.js
-│   ├── lookup.js
-│   ├── mi-calculator.js
-│   ├── ui.js
-│   ├── compute-and-render.js
-│   └── export-and-init.js
-├── data/
-│   └── hust_courses_final.csv
-├── style.css
-├── icons/
-└── libs/
-    ├── xlsx.full.min.js
-    ├── jspdf.umd.min.js
-    ├── jspdf.plugin.autotable.min.js
-    └── notosans-vn-font.js
+
+### 3. Rebuild Diagrams, Report PDF & Slides PDF
+```bash
+python report/build_report.py
+python report/slides/build_slides.py
 ```
- 
-## Giấy phép
- 
-Mã nguồn của project này phát hành theo giấy phép [MIT](LICENSE). Xem [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) để biết giấy phép của các thư viện bên thứ 3 được đóng gói kèm.
- 
-## Tác giả
- 
-**DucTapCodeDao**

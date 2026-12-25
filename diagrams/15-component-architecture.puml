@@ -1,0 +1,68 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 34
+title HUST Study Assistant v3.0 — Implementation View (Component Diagram)\n\n
+
+package "Composition Root" {
+  component "bootstrap.js\n(DI Wiring + MutationObserver)" as Boot
+}
+
+package "Presentation Layer (DOM & SVG)" {
+  component "modal-shell.js\n(FAB, 4-Tab Shell, Dark Mode)" as Shell
+  component "calc-tab.js + charts.js\n(CSV Auto-Fill UI, SVG Charts)" as CalcUI
+  component "lookup-tab.js + mi-tab.js\n(Weight Search & MI UI)" as UtilUI
+  component "planner-tab.js\n(UC010 Target CPA Planner UI)" as PlanUI
+}
+
+package "Application Layer" {
+  component "controllers.js\n(UC001–UC010 Use Case Flows)" as Ctrls
+  component "state-store.js\n(Observable Store — 0 Cycles)" as Store
+}
+
+package "Pure Domain Core (I = 0.00, UMD)" {
+  component "calculator.js\n(GPA/CPA, Warning FSM, CPA Plan)" as Calc
+  component "scoring.js + mi-engine.js\n(IEEE-754, QĐ 3320, MI Rules)" as Score
+  component "course-index.js\n(RFC-4180 CSV + NFD Index)" as Idx
+  component "sanitizer.js + constants.js\n(XSS Escape & Whitelists)" as San
+}
+
+package "Infrastructure & Bundled Offline Assets" {
+  component "qldt-scraper.js\n(Ant Design DOM Adapter)" as Scraper
+  component "storage-adapter.js\n(Session/Local/JSON I/O)" as Stor
+  component "catalog-loader.js\n(Lazy Memoized CSV Fetch)" as Cat
+  component "export-adapter.js\n(PDF/Excel Facade + Canvas)" as Exp
+  database "data/hust_courses_final.csv\n(8,174 HUST Courses — 538 KB)" as CSV
+  component "Bundled Offline Libs\n(jsPDF 4.2, AutoTable 5.0,\nNotoSansVN, SheetJS — 1.46 MB)" as Libs
+}
+
+Boot --> Shell
+Boot --> Ctrls
+Boot --> Store
+Boot --> Scraper
+Boot --> Stor
+Boot --> Cat
+Boot --> Exp
+
+Shell --> CalcUI
+Shell --> UtilUI
+Shell --> PlanUI
+Shell --> Ctrls
+Shell ..> Store : subscribe()
+
+Ctrls --> Store
+Ctrls --> Calc
+Ctrls --> Score
+Ctrls --> Idx
+Ctrls --> San
+
+Calc --> Score
+Calc --> Idx
+Scraper --> Score
+Stor --> San
+Cat --> Idx
+Cat --> CSV
+Exp --> Score
+Exp --> Libs
+@enduml

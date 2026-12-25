@@ -1,0 +1,57 @@
+@startuml
+!include common/style.puml
+title UC004 — Compute GPA, CPA & Academic Warnings (Sequence Diagram — B-C-E)
+
+actor Student
+participant ":CalcTabView\n<<boundary>>" as UI
+participant ":CalculationController\n<<control>>" as Ctrl
+participant ":StateStore\n<<entity>>" as Store
+participant ":CalculatorEngine\n<<control>>" as Calc
+participant ":ScoringEngine\n<<control>>" as Score
+participant ":ChartRenderer\n<<boundary>>" as Chart
+
+Student ->> UI : 1: clickCalculate()
+activate UI
+UI -> Ctrl : 1.1: computeTranscriptReport()
+activate Ctrl
+
+Ctrl -> Store : 1.2: getState()
+Store --> Ctrl : courses, courseInputs, exclusions, showScore10
+
+Ctrl -> Calc : 1.3: validateCourseInputs(courses, opts)
+activate Calc
+Calc -> Score : 1.3.1: isValidScoreValue(val)
+Score --> Calc : isValid
+Calc --> Ctrl : validationResult
+deactivate Calc
+
+alt validation failed (E05)
+  Ctrl --> UI : 1.4a: { ok: false, message }
+  UI --> Student : showAggregatedAlert(message)
+else all active inputs valid
+  Ctrl -> Calc : 1.4b: calculateTranscript(courses, opts)
+  activate Calc
+  loop each eligible non-excluded course
+    Calc -> Score : 1.4.1: change(score10, qt, ck)
+    Score --> Calc : [letter, scale4]
+  end
+  Calc -> Calc : 1.4.2: calculateAcademicWarnings(semKeysAsc, results)
+  Calc -> Calc : 1.4.3: deduplicateRetakesAndComputeCpa()
+  opt showScore10 == true
+    Calc -> Score : 1.4.4: convertScale4To10(gpa, cpa)
+    Score --> Calc : scale10Values
+  end
+  Calc --> Ctrl : transcriptReport
+  deactivate Calc
+
+  Ctrl -> Store : 1.5: setLastReport(transcriptReport)
+  Store -->> UI : 1.6: notify('report:computed', state)
+  UI -> Chart : 1.7: renderChartCard(gpaSeries, cpaSeries, darkMode)
+  Chart --> UI : svgMarkup
+  UI -> Chart : 1.8: attachChartTooltips()
+  UI --> Student : displayTablesAndInteractiveCharts()
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

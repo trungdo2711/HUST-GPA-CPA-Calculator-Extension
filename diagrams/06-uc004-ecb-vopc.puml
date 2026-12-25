@@ -1,0 +1,72 @@
+@startuml
+!include common/style.puml
+title UC004 — Compute GPA/CPA & Academic Warnings (Analysis Class / Strict ECB VOPC)
+
+class CalcTabView <<boundary>> {
+  +renderCourseInputs()
+  +renderReport(report)
+  +showValidationAlert(message)
+}
+
+class ChartRenderer <<boundary>> {
+  +renderChartCard(title, labels, values, darkMode)
+  +attachChartTooltips(container)
+}
+
+class CalculationController <<control>> {
+  +computeTranscriptReport()
+  +getSemesterProgress(semKey)
+}
+
+class CalculatorEngine <<control>> {
+  +validateCourseInputs(courses, opts)
+  +calculateTranscript(courses, opts)
+  +calculateAcademicWarnings(semKeys, results)
+}
+
+class ScoringEngine <<control>> {
+  +isValidScoreValue(val)
+  +change(score10, qt, ck)
+  +convertScale4To10(score4)
+  +isCourseEligible(course)
+}
+
+class StateStore <<entity>> {
+  -currentCourses
+  -courseInputs
+  -excludedIds
+  -excludedSemesters
+  -lastReport
+  +subscribe(listener)
+  +setLastReport(report)
+}
+
+class CourseCatalog <<entity>> {
+  -byCode
+  +lookupCourseWeight(code)
+}
+
+class TranscriptReport <<entity>> {
+  -cpa
+  -cpa10
+  -gpaBySemester
+  -distinctCourses
+  -historyCanhCao
+}
+
+' Strict ECB: Boundary talks ONLY to Control (NO Boundary -> Entity)
+CalcTabView "1" -- "1" CalculationController
+CalcTabView "1" -- "1" ChartRenderer
+CalculationController "1" --> "1" CalculatorEngine
+CalculationController "1" --> "1" StateStore
+CalculationController "1" --> "0..1" CourseCatalog
+CalculatorEngine "1" --> "1" ScoringEngine
+CalculatorEngine "1" ..> "1" TranscriptReport : <<creates>>
+StateStore "1" o-- "0..1" TranscriptReport
+
+note bottom of CalcTabView
+  Strict ECB rule enforced (fixed from v2.0):
+  Boundary communicates ONLY with Control;
+  StateStore notifies subscribed views via Observer.
+end note
+@enduml

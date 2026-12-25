@@ -1,0 +1,96 @@
+@startuml
+!include common/style.puml
+top to bottom direction
+title HUST Study Assistant v3.0 — Logical View (Acyclic 4-Layer Package Diagram)
+
+package "bootstrap" <<composition root>> {
+  package "bootstrap_init"
+}
+
+package "presentation" <<boundary layer>> {
+  package "modal_shell"
+  package "calc_tab"
+  package "lookup_tab"
+  package "mi_tab"
+  package "planner_tab"
+  package "charts"
+}
+
+package "application" <<control layer>> {
+  package "controllers"
+  package "state_store"
+}
+
+package "infrastructure" <<adapter layer>> {
+  package "qldt_scraper"
+  package "storage_adapter"
+  package "catalog_loader"
+  package "export_adapter"
+}
+
+package "domain" <<pure core>> {
+  package "calculator"
+  package "mi_engine"
+  package "course_index"
+  package "scoring"
+  package "sanitizer"
+  package "constants"
+}
+
+' Composition Root wires concrete layers
+bootstrap_init ..> modal_shell
+bootstrap_init ..> controllers
+bootstrap_init ..> state_store
+bootstrap_init ..> qldt_scraper
+bootstrap_init ..> storage_adapter
+bootstrap_init ..> catalog_loader
+bootstrap_init ..> export_adapter
+
+' Presentation -> Application ONLY (Strict ECB; Observer breaks v2.0 state->ui cycle)
+modal_shell ..> controllers
+modal_shell ..> state_store
+calc_tab ..> controllers
+lookup_tab ..> controllers
+mi_tab ..> controllers
+planner_tab ..> controllers
+calc_tab ..> charts
+modal_shell ..> calc_tab
+modal_shell ..> lookup_tab
+modal_shell ..> mi_tab
+modal_shell ..> planner_tab
+
+' Application -> Domain ONLY (Adapters injected via DI)
+controllers ..> calculator
+controllers ..> mi_engine
+controllers ..> course_index
+controllers ..> scoring
+controllers ..> sanitizer
+controllers ..> constants
+state_store ..> sanitizer
+state_store ..> constants
+
+' Infrastructure -> Domain ONLY
+qldt_scraper ..> scoring
+storage_adapter ..> sanitizer
+storage_adapter ..> constants
+catalog_loader ..> course_index
+catalog_loader ..> constants
+export_adapter ..> scoring
+
+' Internal Domain Acyclic DAG
+calculator ..> scoring
+calculator ..> course_index
+calculator ..> constants
+mi_engine ..> scoring
+mi_engine ..> constants
+course_index ..> scoring
+course_index ..> constants
+scoring ..> constants
+sanitizer ..> constants
+
+note bottom of domain
+  **Zero browser/DOM dependencies in `domain` (Instability I = 0.00)**
+  **0 Cyclic Dependencies** across all 5 packages (v2.0 had 2 cycles).
+  Pure domain modules execute identically in Chrome MV3 and Node.js `--test`.
+end note
+@enduml

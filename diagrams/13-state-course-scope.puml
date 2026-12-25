@@ -1,0 +1,30 @@
+@startuml
+!include common/style.puml
+title Course Calculation Scope — State Machine Diagram (v3.0 CSV Auto-Fill)\n
+
+state "FilteredOut\n(0 Credits or MIL*)" as FilteredOut
+state "ExcludedByCourse\n(User Clicked '-')" as ExcludedByCourse
+state "ExcludedBySemester\n(Semester Excluded)" as ExcludedBySemester
+
+state "Active (Included in GPA / CPA / Warnings)" as Active {
+  state "CsvAutoMode\n(Auto CSV Weight)" as CsvAutoMode
+  state "ManualWeightMode\n(Custom / Hypothetical)" as ManualWeightMode
+  state "LetterMode\n(Direct Letter Grade)" as LetterMode
+
+  CsvAutoMode --> LetterMode : selectLetterMode
+  LetterMode --> CsvAutoMode : selectQtCkMode [autoReady]
+  CsvAutoMode --> CsvAutoMode : toggleCustomScores OR overrideWeight
+  ManualWeightMode --> LetterMode : selectLetterMode
+  LetterMode --> ManualWeightMode : selectWeightMode [!autoReady]
+}
+
+[*] --> FilteredOut : Credit == 0 OR MIL* (BR-01)
+[*] --> CsvAutoMode : eligible & in CSV(8,174) & hasScores (BR-07)
+[*] --> ManualWeightMode : eligible & (not in CSV OR missingScores)
+
+Active --> ExcludedByCourse : clickCourseExclude ("-")
+ExcludedByCourse --> Active : clickCourseRestore ("+")
+
+Active --> ExcludedBySemester : clickSemesterExclude ("-")
+ExcludedBySemester --> Active : clickSemesterRestore ("+")
+@enduml

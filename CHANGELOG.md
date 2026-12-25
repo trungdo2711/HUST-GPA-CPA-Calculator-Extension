@@ -2,8 +2,21 @@
 
 Tất cả thay đổi đáng chú ý của project sẽ được ghi lại trong file này.
 
-## [Unreleased]
-- None.
+## [3.0.0] - 2026-12-25
+### Added
+- Re-architected into a clean **4-Layer Acyclic Architecture** (`src/domain/`, `src/infrastructure/`, `src/application/`, `src/presentation/`) with `domain` Instability `I = 0.00` and `0` cyclic dependencies.
+- Automatic `O(1)` QT-CK weight pre-filling from `data/hust_courses_final.csv` across all **8,174 HUST courses** (`100%` coverage), including fractional weights (`2.5-7.5`, `3.5-6.5`, `0-10`).
+- **Target CPA Planner & Optimal Retake Advisor (`UC010`)** tab computing required future GPA, maximum achievable CPA, and greedy retake ranking with `F` debt-clearing tie-breaker.
+- **32 automated unit & Chrome DOM integration tests** + Chrome V8 performance benchmark (`test/domain.test.js`, `test/runner.html`, `test/run_tests.py`).
+- Full IT3120E English documentation (`docs/`), 17 synchronized PlantUML UML 2.5 diagrams (`diagrams/`), English Academic Report PDF (`report/build/HUST_Study_Assistant_Report.pdf`), and 16-slide HUST Blue Presentation PDF (`report/slides/HUST_Study_Assistant_Slides.pdf`).
+- Rebranded project to **HUST Study Assistant (v3.0.0)**.
+### Changed
+- Replaced direct `state -> ui` call with reactive Observer `StateStore.subscribe()`; moved `isValidScoreValue()` into `domain/scoring.js`.
+- Upgraded JSON backup schema to `version: 2` (preserving `showScore10`, `collapsedSemesters`, `miCalcInputs`, `plannerInputs`) while staying backward-compatible with v1 files.
+- Standardized formal academic Vietnamese labels across UI, PDF, and Excel exports.
+### Fixed
+- Eliminated 37.2% `MI`/`SSH` weight misclassification (125/336 courses) caused by v2.0 hardcoded `5-5` rule.
+- Applied `CSS.escape()` on all dynamic attribute selectors and avoided duplicate NotoSansVN VFS font embedding.
 
 ## [2.0.0]
 ### Added

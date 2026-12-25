@@ -1,0 +1,25 @@
+@startuml
+!include common/style.puml
+title AS-IS Business Process — Manual HUST GPA/CPA & Probation Tracking
+
+|Student|
+start
+:Log into qldt.hust.edu.vn\nand open Detailed Transcript;
+|QldtPortal|
+:Display component scores (QT, CK)\nwithout updated GPA/CPA during exams;
+|Student|
+:Manually copy 40-70 courses\ninto spreadsheet or calculator;
+:Look up QT-CK weight for each\ncourse in PDF syllabi (3-7, 4-6, 25-75...);
+if (Course is MI* with sub-scores?) then (yes)
+  :Compute QT manually from\nAttendance + Board + Quiz + Midterm;
+endif
+:Apply failing rule (QT<3 or CK<3 => F)\nand deduplicate retake attempts by hand;
+if (Check Academic Warning Level?) then (yes)
+  #FEE2E2:Manually track term debt X, total debt Y,\nsummer term skip & Y>24 override\n(High error risk!);
+endif
+if (Want What-If or Target CPA?) then (yes)
+  #FEE2E2:Trial-and-error edits in Excel;\nno automated retake prioritization;
+endif
+:Manually format PDF/Excel\nfor scholarship or internship application;
+stop
+@enduml

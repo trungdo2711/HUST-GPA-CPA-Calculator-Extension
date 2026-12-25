@@ -1,0 +1,426 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=22mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\chapter}[hang]{\Large\bfseries}{Chapter \thechapter. }{0pt}{}
+\titlespacing*{\chapter}{0pt}{-6pt}{8pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.5em}
+\setlist[itemize,2]{label=$\circ$}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\emergencystretch=2em
+
+\begin{document}
+
+% ============================================================================
+% TITLE PAGE & EXECUTIVE SUMMARY
+% ============================================================================
+\begin{titlepage}
+  \centering
+  {\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\
+  {\normalsize School of Information and Communication Technology (SoICT)}\\[1.4cm]
+
+  \rule{\textwidth}{0.8pt}\\[0.5cm]
+  {\LARGE\bfseries HUST Study Assistant (v3.0)}\\[0.3cm]
+  {\large Zero-Backend 4-Layer Academic Analytics \& Target CPA Planner for HUST QL\DJ T}\\[0.2cm]
+  {\normalsize IT3120E System Analysis and Design Group Project Report}\\[0.3cm]
+  \rule{\textwidth}{0.8pt}\\[1.0cm]
+
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Course:} & IT3120E System Analysis and Design \\
+    \textbf{Instructor:} & Dr.\ Nguyen Huu Duc \\
+    \textbf{Project Baseline:} & v3.0 Clean Re-Architecture (MIT License, extended from v2.0 baseline) \\
+    \textbf{Date:} & December 2026 \\
+  \end{tabular}
+
+  \vspace{0.9cm}
+  \begin{flushleft}
+    {\normalsize\bfseries Executive Summary}\\[0.2cm]
+    HUST students review component grades (\code{QT}, \code{CK}, \code{TN/TH}) on \code{qldt.hust.edu.vn}, yet face five recurring workflow gaps during exams: delayed GPA/CPA aggregation, lack of what-if simulation, error-prone manual tracking of academic probation rules, fragmented \code{QT-CK} weight splits across 8,174 courses, and absence of offline exports or target-CPA planning. \textbf{HUST Study Assistant (v3.0)} addresses all five gaps inside a 100\% client-side Chromium Manifest V3 extension (\code{permissions: []}) that keeps sensitive student transcripts strictly local.
+
+    Auditing all 8,174 HUST courses in \code{hust\_courses\_final.csv} revealed that the v2.0 baseline misclassified 37.2\% of \code{MI}/\code{SSH} courses (125/336) and omitted 5.4\% fractional weights (\code{25-75}, \code{35-65}), while suffering from mixed-layer files and two hidden cyclic dependencies. Version 3.0 introduces a \textbf{4-Layer Clean Acyclic Architecture} (\code{domain} Instability $I = 0.00$, $0$ cycles), \textbf{100\% CSV auto-fill weight coverage}, a \textbf{Target CPA Planner \& Greedy Optimal Retake Advisor (\code{UC010})}, \textbf{17 synchronized PlantUML UML 2.5 diagrams}, \textbf{6 ADRs}, and \textbf{32/32 passing automated unit and Chrome DOM integration tests} (\code{p50 = 0.4 ms} for 80-course transcripts; \code{p50 = 0.5 ms} across 8,174-course search).
+  \end{flushleft}
+
+  \vfill
+  {\small Hanoi, December 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================================
+% CHAPTER 1: PROBLEM STATEMENT
+% ============================================================================
+\chapter{Problem Statement}
+
+\section{Context, Workflow Gaps, and Empirical Catalog Audit}
+At Hanoi University of Science and Technology (HUST), students monitor academic progress on \code{qldt.hust.edu.vn} (\textit{Personal Transcript}). While component scores (\code{QT}, \code{CK}, \code{TN/TH}) are published there, five recurring bottlenecks hinder academic planning:
+\begin{enumerate}
+  \item \textbf{Delayed GPA/CPA Updates:} During exam windows, official letter grades and aggregated GPA/CPA lag behind posted component scores, forcing manual spreadsheet entry.
+  \item \textbf{No What-If Simulation or Target CPA Guidance:} QL\DJ T offers no mechanism to test hypothetical grades, exclude courses planned for retake, or rank which low-grade courses maximize CPA improvement.
+  \item \textbf{Complex Academic Probation Rules:} HUST's four-level Academic Warning system depends simultaneously on semester failed credits ($X$), cumulative unresolved debt ($Y$), prior warning level, summer semester exemptions, and the mandatory $Y > 24 \Rightarrow \text{Level 3}$ override.
+  \item \textbf{Fragmented Course Weights (Empirical Audit of 8,174 Courses):} Auditing \code{data/hust\_courses\_final.csv} (8,174 unique courses, 0 duplicates) revealed 8 distinct \code{QT-CK} weight ratios: \code{30-70} (4,864; 59.5\%), \code{50-50} (1,583; 19.4\%), \code{40-60} (849; 10.4\%), \code{25-75} (430; 5.3\%), \code{0-100} (278; 3.4\%), \code{20-80} (160; 2.0\%), \code{35-65} (9; 0.1\%), and \code{10-90} (1). Notably, \textbf{125 of 336 \code{MI}/\code{SSH} courses (37.2\%)} do not use \code{50-50} (e.g., \code{MI1010} and \code{SSH1010} use \code{30-70}), exposing systematic inaccuracies in v2.0's hardcoded \code{5-5} heuristic and tenth-only dropdowns.
+  \item \textbf{Privacy Exposure and Missing Offline Reports:} Third-party web calculators require uploading personal transcripts to external servers, whereas QL\DJ T lacks offline Decision 3320 scale-10 PDF/Excel exports.
+\end{enumerate}
+
+\section{Functional Scope Overview}
+Version 3.0 covers \textbf{10 Active Use Cases (\code{UC001}--\code{UC010})} grouped into three functional packages: Acquisition \& Configuration (\code{UC001}--\code{UC003}), Analytics \& Reporting (\code{UC004}--\code{UC006}, \code{UC010}), and Student Utilities (\code{UC007}--\code{UC009}).
+
+\section{Proposed Solution Summary}
+We design a \textbf{Zero-Backend, 4-Layer Clean Architecture Chromium Manifest V3 Extension} (\code{permissions: []}) with strict acyclic layering (\code{domain}, \code{infrastructure}, \code{application}, \code{presentation}, \code{bootstrap}), 100\% offline bundled libraries (\code{jsPDF}, \code{AutoTable}, \code{NotoSansVN}, \code{SheetJS}) and CSV catalog, an Observer \code{StateStore}, automatic CSV weight resolution across all 8,174 courses, a Target CPA \& Retake Planner (\code{UC010}), and dual-mode automated tests runnable in Chromium V8 and Node.js.
+
+% ============================================================================
+% CHAPTER 2: BUSINESS MODELING
+% ============================================================================
+\chapter{Business Modeling}
+
+\section{Organizational Context}
+The system bridges four university stakeholders: \textbf{HUST Students} (primary users planning grades and scholarship eligibility), \textbf{Academic Affairs Office} (issuing grading scales, Decision 3320, and warning regulations), \textbf{Specialized Schools / Faculty of Mathematics and Informatics} (defining per-course weight catalogs and \code{MI*} component rules), and \textbf{HUST QL\DJ T Portal} (read-only Ant Design transcript source).
+
+\section{Business Processes (AS-IS vs.\ TO-BE) and Domain Formulas}
+Figures~\ref{fig:asis} and~\ref{fig:tobe} contrast the manual AS-IS workflow with the automated v3.0 TO-BE process.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth,height=0.52\textheight,keepaspectratio]{../diagrams/out/02a-activity-as-is.png}
+  \caption{AS-IS manual GPA/CPA and academic probation calculation workflow.}
+  \label{fig:asis}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{../diagrams/out/02b-activity-to-be.png}
+  \caption{TO-BE automated HUST Study Assistant v3.0 workflow with CSV auto-fill and Target CPA Planner.}
+  \label{fig:tobe}
+\end{figure}
+
+Key HUST domain formulas encoded in \code{src/domain/}:
+\begin{align*}
+  S_{10} &= \text{round}_{0.1}\big(QT \cdot w_{QT} + CK \cdot w_{CK}\big), \quad \text{Fail if } QT < 3.0 \text{ (when } w_{QT} > 0\text{) or } CK < 3.0 \\
+  \text{GPA}_k &= \frac{\sum_{i \in k} s_{4,i} c_i}{\sum_{i \in k} c_i}, \qquad \text{CPA} = \frac{\sum_{m \in M} (\max_{j} s_{4,j}) c_m}{\sum_{m \in M} c_m}, \qquad \text{GPA}_{\text{req}} = \frac{\text{CPA}_{\text{target}}(C_{\text{cur}} + C_{\text{rem}}) - P_{\text{cur}}}{C_{\text{rem}}} \\
+  QT_{\text{MI}} &= \max\Big(0, \text{round}_{0.5}\big(CC + LB + 0.2 \cdot SH + \tfrac{0.6 \cdot GK}{3}\big)\Big), \qquad \Delta\text{CPA}_m = \frac{(s_{\text{target}} - s_{4,m}) c_m}{C_{\text{cur}} + C_{\text{rem}}}
+\end{align*}
+
+\section{Conceptual Domain Class Model}
+Following IT3120E conceptual modeling guidelines, Figure~\ref{fig:domain} omits data types, methods, foreign keys, and UI fields while capturing multiplicities across all \textbf{12 conceptual domain entities}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.64\textheight,keepaspectratio]{../diagrams/out/03-domain-model.png}
+  \caption{Conceptual Domain Class Diagram (12 business entities, zero types/methods/FKs).}
+  \label{fig:domain}
+\end{figure}
+
+% ============================================================================
+% CHAPTER 3: REQUIREMENTS ANALYSIS
+% ============================================================================
+\chapter{Requirements Analysis}
+
+\section{Functional Requirements}
+
+\subsection{Functional Package Decomposition and System Use Case Diagram}
+Table~\ref{tab:funcpkg} summarizes the three functional packages; Figure~\ref{fig:usecase} maps all 10 active Use Cases to primary and secondary actors.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Functional Package Decomposition (Section 3.1.1).}
+  \label{tab:funcpkg}
+  \begin{tabularx}{\textwidth}{@{}p{0.25\textwidth} p{0.22\textwidth} L@{}}
+    \toprule
+    \textbf{Functional Package} & \textbf{Use Cases} & \textbf{Core Responsibility} \\
+    \midrule
+    Acquisition \& Configuration & \code{UC001}, \code{UC002}, \code{UC003} & Ant Design DOM scraping, $O(1)$ CSV weight auto-fill, what-if inputs, exclusions, and sanitized JSON backup/restore. \\
+    Analytics \& Reporting & \code{UC004}, \code{UC005}, \code{UC006}, \code{UC010} & IEEE-754 safe GPA/CPA, warning FSM, SVG charts, offline PDF/Excel exports, and Target CPA \& Retake Planner. \\
+    Student Utilities & \code{UC007}, \code{UC008}, \code{UC009} & Accent-free 8,174-course lookup, MI component grade calculator, and persistent Light/Dark theme switching. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.52\textheight,keepaspectratio]{../diagrams/out/01-use-case.png}
+  \caption{System Use Case Diagram (10 Active Use Cases across 3 functional packages).}
+  \label{fig:usecase}
+\end{figure}
+
+\subsection{Full Specifications: Core UC004 and New UC010}
+\textbf{UC004 (Compute GPA, CPA, Academic Warnings \& SVG Charts):}
+\begin{itemize}
+  \item \textbf{Actor:} \code{Student} (Primary), \code{QldtPortal} (Secondary) \quad \textbf{Includes:} \code{UC001}
+  \item \textbf{Main Flow:} (1) Student clicks Calculate; (2) \code{CalculationController} retrieves courses, overrides, exclusions, and \code{CourseCatalog} from \code{StateStore}; (3) \code{CalculatorEngine.validateCourseInputs()} checks active hypothetical scores in $[0,10]$ step $0.5$ (\code{BR-05}); (4) \code{calculateTranscript()} filters 0-credit and \code{MIL*} courses (\code{BR-01}), resolves weights (user override $>$ CSV exact $>$ MI/SSH fallback, \code{BR-07}), applies IEEE-754 safe rounding and $<3.0$ fail guard (\code{BR-02/03}), evaluates the chronological Academic Warning FSM (\code{BR-09}), deduplicates retakes keeping max scale-4 (\code{BR-08}), and computes optional Decision 3320 scale-10 values (\code{BR-04}); (5) \code{StateStore.setLastReport()} notifies subscribed views via Observer to render tables, two interactive SVG charts, enable PDF/Excel exports, and sync \code{UC010}.
+  \item \textbf{Exceptions:} \code{E1} groups all invalid hypothetical fields into one alert; \code{E2} handles all-excluded empty transcripts cleanly with \code{CPA = 0.00}, \code{Level 0}.
+\end{itemize}
+
+\textbf{UC010 (Plan Target CPA \& Rank Optimal Retake Courses — v3.0):}
+\begin{itemize}
+  \item \textbf{Actor:} \code{Student} (Primary), \code{BrowserRuntime} (Secondary) \quad \textbf{Extends:} \code{UC004}
+  \item \textbf{Main Flow:} (1) Student selects a preset (\code{2.50}/\code{3.20}/\code{3.60}) or custom \code{targetCpa}, \code{remainingCredits}, and \code{retakeTargetLetter}; (2) \code{PlannerController} saves inputs to \code{StateStore} and invokes \code{CalculatorEngine.planTargetCpa()}; (3) System computes $\text{GPA}_{\text{req}}$, $\text{CPA}_{\max}$, and feasibility (\code{AlreadyAchieved}, \code{Feasible}, \code{RetakeRequired}); (4) Completed courses below retake target are ranked by descending $\Delta P_m = (s_{\text{target}}-s_{4,m}) c_m$ with failing \code{F} courses prioritized on ties (\code{E13}); (5) When \code{RetakeRequired}, a greedy pass selects the minimal retake subset covering \code{pointDeficit}.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Summary Specifications for Remaining Use Cases (UC001--UC003, UC005--UC009).}
+  \begin{tabularx}{\textwidth}{@{}l L L L@{}}
+    \toprule
+    \textbf{ID} & \textbf{Preconditions} & \textbf{Main Flow Summary} & \textbf{Postconditions} \\
+    \midrule
+    \code{UC001} & Signed in on QL\DJ T transcript page. & \code{MutationObserver} mounts FAB; click scrapes DOM, lazy-loads 8,174 CSV, auto-fills exact weights, opens 4-tab modal. & Modal open with CSV badges and restored session state. \\
+    \code{UC002} & Modal open on Calc tab. & Student modifies weights (12 options), hypothetical scores, letter mode, exclusions, collapse state, or Decision 3320. & Saved to \code{sessionStorage}; progress counter updated via Observer. \\
+    \code{UC003} & Modal open on Calc tab. & Export downloads v2 JSON (\code{HoTen\_MSSV.json}); import validates schema, checks MSSV mismatch, runs whitelist sanitizers. & Portable backup created or sanitized state restored. \\
+    \code{UC005} & \code{UC004} completed. & Embeds \code{NotoSansVN}, builds 3 \code{autoTable} tables (red \code{F} rows), renders 2 Light-mode 2x PNG charts via \code{Promise.all}. & Print-safe Vietnamese A4 PDF downloaded locally. \\
+    \code{UC006} & \code{UC004} completed. & Builds 3 numeric SheetJS worksheets (\code{GPA-CPA}, \code{Chi tiet mon}, \code{Canh cao hoc tap}). & 3-sheet \code{.xlsx} workbook downloaded locally. \\
+    \code{UC007} & Modal open; CSV loaded. & Tokenizes NFD accent-free query, ranks code prefix $>$ code substr $>$ name, displays up to 100 rows. & Matching course weights displayed in $< 2\text{ ms}$. \\
+    \code{UC008} & Modal open on MI tab. & Computes \code{QT} rounded to $0.5$ clamped $\ge 0$ and final MI grade with $<3.0$ fail indicators in real time. & MI breakdown rendered and persisted to \code{sessionStorage}. \\
+    \code{UC009} & Modal open. & Toggles \code{.hgm-dark}, persists to \code{localStorage}, and re-renders SVG charts via Observer notification. & Theme synchronized across CSS and charts. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Non-Functional Requirements and Edge Cases}
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Non-Functional Requirements (FURPS+, NFR-01 to NFR-10) and Measured Proof.}
+  \begin{tabularx}{\textwidth}{@{}l p{0.18\textwidth} L p{0.30\textwidth}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Category} & \textbf{Requirement Target} & \textbf{Verification Evidence (v3.0)} \\
+    \midrule
+    \code{NFR-01} & Security \& Privacy & Zero external network transmission; \code{permissions: []}; XSS neutralized. & \code{manifest.json}; Tests \code{T23}--\code{T25}, \code{T32}. \\
+    \code{NFR-02} & CSP Compliance & Zero external CDN scripts on \code{qldt.hust.edu.vn}. & 100\% bundled \code{libs/} \& \code{data/}; MV3 Isolated World. \\
+    \code{NFR-03} & Calc Latency & 80-course calc + warnings + planner + SVG chart $< 100\text{ ms}$. & Chrome V8: \textbf{p50 0.4 ms / p95 0.7 ms}. \\
+    \code{NFR-04} & Catalog Search & Parse 8,174 CSV $< 100\text{ ms}$; search query $< 20\text{ ms}$. & Chrome V8: \textbf{20.7 ms} build; \textbf{p50 0.5 ms / p95 1.2 ms}. \\
+    \code{NFR-05} & Accuracy & IEEE-754 safe rounding; exact Q\DJ{} 3320 \& warning FSM. & Tests \code{T01}--\code{T05}, \code{T13}, \code{T14}, \code{T17}, \code{T19}. \\
+    \code{NFR-06} & Auto-Fill Coverage & Resolve exact official weights for $\ge 99\%$ of HUST catalog. & Test \code{T10}: \textbf{8,174 / 8,174 (100\%)}. \\
+    \code{NFR-07} & Reliability & Survive F5 (\code{sessionStorage}) \& browser restart (\code{localStorage}). & Tests \code{T27}, \code{T30}, \code{T32}; \code{try/catch} guards. \\
+    \code{NFR-08} & Export Fidelity & Formal Vietnamese PDF (\code{NotoSansVN}) + Light-mode 2x PNG charts. & Tests \code{T28}, \code{T31}; \code{export-adapter.js}. \\
+    \code{NFR-09} & Portability & Zero-bundler MV3 Chrome/Edge + Node.js \code{--test} UMD domain. & Verified Chrome 159 V8 (\textbf{32/32 PASS}). \\
+    \code{NFR-10} & Acyclicity & Strict 4-layer DAG with 0 cycles and \code{domain} $I = 0.00$. & Figure~\ref{fig:pkg} \& Table~\ref{tab:metrics}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================================
+% CHAPTER 4: SYSTEM ANALYSIS AND DESIGN
+% ============================================================================
+\chapter{System Analysis and Design}
+
+\section{System Architecture (4+1 Views and ADRs)}
+
+\subsection{Architecture Style Comparison}
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Weighted Architecture Style Decision Matrix (Scale 1 to 5).}
+  \begin{tabularx}{\textwidth}{@{}L c c c c@{}}
+    \toprule
+    \textbf{Architecture Characteristic (Weight)} & \textbf{Cloud Web App} & \textbf{Userscript} & \textbf{MV3 Monolith (v2.0)} & \textbf{4-Layer MV3 (v3.0)} \\
+    \midrule
+    Data Privacy \& Zero-Server Trust (30\%) & 2 & 4 & 5 & \textbf{5} \\
+    QL\DJ T Integration \& CSP Safety (25\%) & 1 & 2 & 5 & \textbf{5} \\
+    Maintainability \& Testability (20\%) & 4 & 1 & 2 & \textbf{5} \\
+    Offline Capability \& Latency (15\%) & 2 & 3 & 5 & \textbf{5} \\
+    Zero-Ops Cost \& Simplicity (10\%) & 1 & 5 & 4 & \textbf{4} \\
+    \midrule
+    \textbf{Weighted Score (/ 5.00)} & \textbf{2.05} & \textbf{2.85} & \textbf{4.30} & \textbf{4.90} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Architecture Decision Records (ADR-001 to ADR-006)}
+\begin{itemize}
+  \item \textbf{ADR-001 (Zero-Backend MV3):} Execute 100\% client-side inside MV3 Isolated World (\code{permissions: []}) so student transcripts never leave the workstation.
+  \item \textbf{ADR-002 (Bundled Offline Assets):} Package \code{jsPDF}, \code{AutoTable}, Base64 \code{NotoSansVN}, \code{SheetJS}, and \code{hust\_courses\_final.csv} (~2.0 MB) locally to bypass QL\DJ T CSP restrictions and run offline.
+  \item \textbf{ADR-003 (4-Layer Acyclic Architecture \& Observer Store):} Eliminate v2.0's two cyclic calls (\code{state -> ui} and \code{mi -> compute}) via strict DAG layering (\code{domain} $I=0.00$), UMD dual-mode exports, and \code{StateStore.subscribe()}.
+  \item \textbf{ADR-004 (IEEE-754 Rounding, Warning FSM \& Greedy Retake Planner):} Pre-round floats at $10^{-6}$ before half-up $0.1$ rounding, encode probation rules as a pure FSM, and rank retakes by marginal $\Delta\text{CPA}$ with \code{F} debt-clearing tie-breaking.
+  \item \textbf{ADR-005 (Four-Tier Client Storage \& Whitelist Sanitizer):} Separate In-Memory, \code{sessionStorage}, \code{localStorage}, and v2 JSON files behind injectable adapters protected by strict allow-list sanitizers.
+  \item \textbf{ADR-006 (Unicode NFD Index \& Automatic CSV Weight Resolution):} Lazy-load and memoize all 8,174 courses into an $O(1)$ lookup \code{Map} plus NFD search array, expanding \code{WEIGHT\_OPTIONS} to 12 ratios (100\% coverage).
+\end{itemize}
+
+\subsection{4+1 Architectural Views}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/04-package-overview.png}
+  \caption{Logical View: Acyclic 4-Layer Package Diagram (\code{domain} $I = 0.00$, 0 cyclic dependencies).}
+  \label{fig:pkg}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.44\textheight,keepaspectratio]{../diagrams/out/15-component-architecture.png}
+  \caption{Implementation View: Component Diagram with 4 layers, adapters, and bundled offline assets.}
+  \label{fig:comp}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/16-deployment-mv3.png}
+  \caption{Deployment View: Zero-Backend Chromium Manifest V3 Isolated World and 4-Tier Storage.}
+  \label{fig:deploy}
+\end{figure}
+
+\section{Design Techniques, Layered Patterns, and Coupling Metrics}
+Patterns span all three technical tiers required by IT3120E: (1) \textbf{Presentation Layer} — Strict ECB separation, \code{MutationObserver} + \code{StateStore.subscribe()} Observer pattern, 4-tab Modal Composite with CSS/SVG Dark Mode, and \code{escapeHtml}/\code{CSS.escape} security encoding; (2) \textbf{Integration Layer} — Ant Design DOM Adapter (\code{qldt-scraper.js}), Lazy Singleton Promise Memoization (\code{catalog-loader.js}), and Offline Export Facade + parallel \code{Promise.all} Canvas pipeline (\code{export-adapter.js}); (3) \textbf{Persistence Layer} — Four-Tier Client Storage Adapter, Whitelist Sanitizer, and Academic Warning Finite State Machine.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Logical Package Coupling Metrics (verified 1-to-1 against Figure~\ref{fig:pkg}; Cyclic Dependencies = 0).}
+  \label{tab:metrics}
+  \begin{tabularx}{\textwidth}{@{}p{0.22\textwidth} c c c L@{}}
+    \toprule
+    \textbf{Package} & \textbf{Ca} & \textbf{Ce} & \textbf{I = Ce/(Ca+Ce)} & \textbf{Assessment} \\
+    \midrule
+    \code{domain} (6 modules) & 3 & 0 & \textbf{0.00} & Maximally stable pure core (used by app, infra, test); 0 DOM imports. \\
+    \code{infrastructure} (4) & 1 & 1 & \textbf{0.50} & Wired by \code{bootstrap}; depends solely on \code{domain} and browser APIs. \\
+    \code{application} (2) & 2 & 1 & \textbf{0.33} & Used by \code{presentation} and \code{bootstrap}; adapters injected via DI. \\
+    \code{presentation} (6) & 1 & 1 & \textbf{0.50} & Mounted by \code{bootstrap}; strictly talks to \code{application} (Strict ECB). \\
+    \code{bootstrap} (1) & 0 & 3 & \textbf{1.00} & Top-level Composition Root wiring all concrete adapters and views. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.52\textheight,keepaspectratio]{../diagrams/out/14-design-class-architecture.png}
+  \caption{Portable Design Class Diagram showing all 4 Layers, Adapters, and Observable StateStore.}
+\end{figure}
+
+\section{Use Case Analysis and Behavioral Design}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.44\textheight,keepaspectratio]{../diagrams/out/05-uc004-activity.png}
+  \caption{UC004 Activity Diagram.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.44\textheight,keepaspectratio]{../diagrams/out/06-uc004-ecb-vopc.png}
+  \caption{UC004 Analysis Class (Strict ECB VOPC) enforcing Boundary-Control-Entity separation.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.46\textheight,keepaspectratio]{../diagrams/out/07-uc004-sequence.png}
+  \caption{UC004 Sequence Diagram with numbered B-C-E messages and Observer notification.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.28\textheight,keepaspectratio]{../diagrams/out/08-uc004-communication.png}
+  \caption{UC004 Communication Diagram mirroring the sequence numbering.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.46\textheight,keepaspectratio]{../diagrams/out/09-uc001-uc003-sequence.png}
+  \caption{UC001 \& UC003 Sequence Diagram: SPA extraction, CSV Auto-Fill, and XSS-sanitized JSON restore.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.46\textheight,keepaspectratio]{../diagrams/out/10-uc010-planner-sequence.png}
+  \caption{UC010 Sequence Diagram: Target CPA Planner and Greedy Optimal Retake Advisor.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/11-state-extension-lifecycle.png}
+  \caption{Extension \& Modal Lifecycle State Machine.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/12-state-academic-warning.png}
+  \caption{Academic Warning Level Finite State Machine (BR-09).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/13-state-course-scope.png}
+  \caption{Course Calculation Scope State Machine (v3.0 CSV Auto-Fill).}
+\end{figure}
+
+% ============================================================================
+% CHAPTER 5: IMPLEMENTATION AND DEPLOYMENT
+% ============================================================================
+\chapter{Implementation and Deployment}
+
+\section{Source Code Organization}
+All 19 source modules inside \code{src/} load zero-bundler in exact acyclic DAG order via \code{manifest.json} (\code{content\_scripts[0].js}): 6 pure \code{domain/} UMD modules, 4 \code{infrastructure/} adapters, 2 \code{application/} modules, and 7 \code{presentation/} modules.
+
+\section{Manifest V3 Deployment Environment}
+The extension runs on any Chromium Manifest V3 desktop browser (Chrome, Edge, Brave) across Windows, macOS, and Linux via \textbf{Load unpacked} pointing to the repository root, declaring \code{"permissions": []} and restricting host access exclusively to \code{https://qldt.hust.edu.vn/*}.
+
+% ============================================================================
+% CHAPTER 6: TESTING AND EVALUATION
+% ============================================================================
+\chapter{Testing and Evaluation}
+
+\section{Automated Verification and Chrome V8 Benchmark}
+Running \code{python test/run\_tests.py} executes \textbf{32 automated unit and real Chrome DOM integration tests} (\code{T01}--\code{T32}) with \textbf{32/32 PASS} and measures real performance on all 8,174 HUST courses and an 80-course graduation transcript (Table~\ref{tab:bench}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Automated Test & Chrome 159 V8 Performance Benchmark Results.}
+  \label{tab:bench}
+  \begin{tabularx}{\textwidth}{@{}L r r c@{}}
+    \toprule
+    \textbf{Metric} & \textbf{Observed Result} & \textbf{NFR Target} & \textbf{Status} \\
+    \midrule
+    Automated Unit \& Chrome DOM Integration Suite & \textbf{32 / 32 PASS} & 100\% PASS & PASS \\
+    Real HUST Catalog Coverage (\code{hust\_courses\_final.csv}) & \textbf{8,174 / 8,174 (100\%)} & $\ge 99\%$ (NFR-06) & PASS \\
+    One-Time CSV Parse + $O(1)$ Map + NFD Index Build & \textbf{20.7 ms} & $< 100\text{ ms}$ (NFR-04) & PASS \\
+    Search Latency across 8,174 Courses (50 queries, p50 / p95) & \textbf{0.5 ms / 1.2 ms} & $< 20\text{ ms}$ (NFR-04) & PASS \\
+    80-Course Calc + Warning + Planner + SVG Chart (p50 / p95) & \textbf{0.4 ms / 0.7 ms} & $< 100\text{ ms}$ (NFR-03) & PASS \\
+    Automatic CSV Weight Pre-Fill on 80-Course Transcript & \textbf{80 / 80 (100\%)} & $\ge 95\%$ (NFR-06) & PASS \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Critical Evaluation and v2.0 to v3.0 Architectural Evolution}
+Refactoring v2.0 into v3.0 eliminated both hidden cyclic dependencies, reduced \code{domain} Instability to $I = 0.00$, increased official HUST weight coverage from 94.6\% (with 37.2\% MI/SSH heuristic error) to \textbf{100\% exact CSV resolution}, added actionable \code{UC010} Target CPA planning, and delivered 32 automated tests. Remaining trade-offs include dependence on QL\DJ T's Ant Design DOM classes (quarantined inside \code{qldt-scraper.js}) and the ~2 MB offline bundle size traded for strict zero-server privacy.
+
+% ============================================================================
+% CHAPTER 7: CONCLUSION AND FUTURE WORK
+% ============================================================================
+\chapter{Conclusion and Future Work}
+\textbf{HUST Study Assistant (v3.0)} demonstrates how clean 4-layer design, empirical catalog auditing, and automated verification elevate a practical student extension into a textbook IT3120E engineering deliverable. Next steps include Chrome Web Store / Edge Add-ons publication, curriculum elective track auditing, and resilient header-based DOM scraping fallbacks.
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}
+  \item HUST Academic Affairs Office, \textit{Undergraduate Training Regulations \& Decision 3320/Q\DJ-\DJ HBK-\DJ T\DJ H}.
+  \item M.\ Richards and N.\ Ford, \textit{Fundamentals of Software Architecture}, O'Reilly Media, 2020.
+  \item P.\ Kruchten, ``The 4+1 View Model of Architecture,'' \textit{IEEE Software}, vol.\ 12, no.\ 6, pp.\ 42--50, 1995.
+  \item A.\ Dennis, B.\ Wixom, and D.\ Tegarden, \textit{Systems Analysis and Design with UML}, 6th ed., Wiley, 2020.
+  \item Google Chrome Developers, \textit{Manifest V3 Extensions Documentation}, 2025.
+  \item DucTapCodeDao, \textit{HUST GPA/CPA Calculator Extension (v2.0.0 MIT Baseline)}, GitHub.
+\end{enumerate}
+
+\end{document}

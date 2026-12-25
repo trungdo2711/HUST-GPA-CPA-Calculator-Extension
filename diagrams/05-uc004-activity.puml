@@ -1,0 +1,38 @@
+@startuml
+!include common/style.puml
+title UC004 — Compute GPA, CPA, Academic Warnings & SVG Charts (Activity Diagram)
+
+|Student|
+start
+:Click "Calculate GPA / CPA";
+
+|CalculationController & Domain Core|
+:Validate active hypothetical QT/CK\ninputs (BR-05: [0..10], step 0.5);
+if (All active inputs valid?) then (no)
+  |CalcTabView|
+  :Display aggregated alert\nlisting invalid courses & fields;
+  stop
+else (yes)
+  |CalculationController & Domain Core|
+  :Filter out 0-credit & MIL* courses (BR-01)\nand user-excluded courses/semesters;
+  :Resolve effective weight per course\n(User Override > CSV O(1) > MI/SSH 5-5);
+  if (Input mode == Letter?) then (yes)
+    :Map letter grade via LETTER_TO_4;
+  else (Weight / Auto mode)
+    :Compute S10 = round_0.1(QT*wQT + CK*wCK)\nwith IEEE-754 guard (E01);
+    if (Active QT < 3.0 OR CK < 3.0?) then (yes)
+      :Assign failing grade F (0.0) (BR-03);
+    else (no)
+      :Map S10 to Letter & Scale-4 (BR-02);
+    endif
+  endif
+  :Group results chronologically &\ncompute GPA per semester;
+  :Run Academic Warning FSM (BR-09:\nX, Y, summer skip, Y>24 -> Level 3);
+  :Deduplicate retakes by courseCode\nkeeping max Scale-4 score (BR-08);
+  :Compute cumulative CPA &\noptional Decision 3320 Scale-10 (BR-04);
+  :Commit TranscriptReport to StateStore;
+  |CalcTabView|
+  :Render tables & 2 interactive SVG charts;\nEnable PDF, Excel & sync Planner (UC010);
+  stop
+endif
+@enduml

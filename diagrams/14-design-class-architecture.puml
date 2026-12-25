@@ -1,0 +1,147 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 12
+skinparam ranksep 32
+title HUST Study Assistant v3.0 — Portable Design Class Diagram (4-Layer Clean Architecture)\n\n
+
+package "Presentation Layer (Boundaries)" {
+  class ModalShell {
+    +buildFloatingButton()
+    +openModal()
+    +closeModal()
+    +switchTab(name)
+  }
+  class CalcTabView {
+    +renderCourseInputs()
+    +renderReport(report)
+    +refreshSemesterSummaries()
+  }
+  class LookupTabView {
+    +mount()
+  }
+  class MiTabView {
+    +buildHtml()
+    +mount()
+  }
+  class PlannerTabView {
+    +buildHtml()
+    +mount()
+    +renderResult()
+  }
+  class ChartRenderer {
+    +buildLineChartSvg(...)
+    +renderChartCard(...)
+    +attachChartTooltips()
+  }
+}
+
+package "Application Layer (Controllers & Observable Store)" {
+  class StateStore {
+    -state: AppState
+    -listeners: Set
+    +subscribe(fn): unsub
+    +setCourseInputValue(...)
+    +setLastReport(report)
+    +replaceFromBackup(data)
+    +setDarkMode(flag)
+  }
+  class AppControllers {
+    +loadTranscriptAndCatalog()
+    +computeTranscriptReport()
+    +exportBackup()
+    +importBackup(file, confirm)
+    +exportPdf(renderChartSvg)
+    +exportExcel()
+    +searchCatalog(query)
+    +evaluateMiGrade()
+    +evaluateTargetCpaPlan()
+  }
+}
+
+package "Domain Core (I = 0.00)" {
+  class ScoringEngine {
+    +roundHalfUp(val, dec)
+    +isValidScoreValue(val)
+    +change(score10, qt, ck)
+    +convertScale4To10(s4)
+    +parseWeightLabel(lbl)
+  }
+  class CalculatorEngine {
+    +resolveDefaultWeight(c, cat)
+    +validateCourseInputs(...)
+    +calculateAcademicWarnings(...)
+    +calculateTranscript(...)
+    +planTargetCpa(...)
+  }
+  class CourseIndex {
+    +parseCsv(text)
+    +normalizeVi(str)
+    +buildCourseCatalog(csv)
+    +lookupCourseWeight(cat, code)
+    +searchCourses(cat, query)
+  }
+  class MiEngine {
+    +computeMiProcess(...)
+    +computeMiGrade(...)
+  }
+  class Sanitizer {
+    +escapeHtml(val)
+    +sanitizeCourseInputs(raw)
+    +sanitizeMiCalcInputs(raw)
+    +sanitizePlannerInputs(raw)
+  }
+}
+
+package "Infrastructure Adapters" {
+  class QldtScraperAdapter {
+    +findTranscriptTable()
+    +scrapeStudentInfo()
+    +scrapeData()
+  }
+  class StorageAdapters {
+    +load() / save()
+    +getDarkMode() / setDarkMode()
+    +downloadJson() / readTextFile()
+  }
+  class CatalogLoaderAdapter {
+    +loadCatalog()
+    +getCachedCatalog()
+  }
+  class ExportAdapter {
+    +exportToPDF(data, chartFn)
+    +exportToExcel(data)
+    +svgToPngDataUrl(...)
+  }
+}
+
+ModalShell --> AppControllers
+ModalShell ..> StateStore : subscribes (Observer)
+ModalShell --> CalcTabView
+ModalShell --> LookupTabView
+ModalShell --> MiTabView
+ModalShell --> PlannerTabView
+CalcTabView --> ChartRenderer
+
+AppControllers --> StateStore
+AppControllers --> CalculatorEngine
+AppControllers --> CourseIndex
+AppControllers --> MiEngine
+AppControllers --> Sanitizer
+StateStore --> Sanitizer
+
+AppControllers ..> QldtScraperAdapter : injected DI
+AppControllers ..> CatalogLoaderAdapter : injected DI
+AppControllers ..> ExportAdapter : injected DI
+StateStore ..> StorageAdapters : injected DI
+
+CalculatorEngine --> ScoringEngine
+CalculatorEngine --> CourseIndex
+MiEngine --> ScoringEngine
+CourseIndex --> ScoringEngine
+
+QldtScraperAdapter --> ScoringEngine
+StorageAdapters --> Sanitizer
+CatalogLoaderAdapter --> CourseIndex
+ExportAdapter --> ScoringEngine
+@enduml

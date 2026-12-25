@@ -1,0 +1,35 @@
+@startuml
+!include common/style.puml
+title Academic Warning Level — Finite State Machine Diagram (BR-09)
+
+state "Level 0\nGood Standing" as L0
+state "Level 1\nAcademic Warning 1" as L1
+state "Level 2\nAcademic Warning 2" as L2
+state "Level 3\nAcademic Warning 3\n(Dismissal Risk)" as L3
+
+[*] --> L0 : initialEnrollment (oldLevel = 0)
+
+L0 --> L0 : summerTerm OR (X <= 8 and Y <= 24)
+L0 --> L1 : regularTerm [8 < X <= 16 and Y <= 24]
+L0 --> L2 : regularTerm [X > 16 and Y <= 24]
+L0 --> L3 : regularTerm [Y > 24]
+
+L1 --> L0 : regularTerm [X <= 4 and Y <= 24]
+L1 --> L1 : summerTerm OR (4 < X <= 8 and Y <= 24)
+L1 --> L2 : regularTerm [8 < X <= 16 and Y <= 24]
+L1 --> L3 : regularTerm [X > 16 OR Y > 24]
+
+L2 --> L1 : regularTerm [X <= 4 and Y <= 24]
+L2 --> L2 : summerTerm OR (4 < X <= 8 and Y <= 24)
+L2 --> L3 : regularTerm [X > 8 OR Y > 24]
+
+L3 --> L2 : regularTerm [Y <= 24]
+L3 --> L3 : summerTerm OR (regularTerm and Y > 24)
+
+note bottom of L3
+  X = failed credits (F) in current semester
+  Y = cumulative unresolved failed credits across all terms
+  Summer term (semesterKey ends in '3') never alters level (E09)
+  Priority rule: Y > 24 in any regular term forces Level 3 (E10)
+end note
+@enduml
